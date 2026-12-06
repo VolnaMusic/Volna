@@ -1,0 +1,391 @@
+import { api } from './api.js';
+import { player } from './player.js';
+import { esc, icon, toast } from './ui.js';
+import { applySettings, emit, fontList, state, themeList } from './state.js';
+
+const THEMES = themeList();
+const FONTS = fontList();
+
+const SOURCE_NAMES = {
+  deezer: 'Deezer',
+  itunes: 'Apple Music',
+  youtube: 'YouTube Music',
+  yandex: 'Яндекс Музыка',
+  vk: 'VK Музыка',
+  bandcamp: 'Bandcamp',
+  soundcloud: 'SoundCloud',
+  spotify: 'Spotify',
+  audiomack: 'Audiomack',
+  mixcloud: 'Mixcloud'
+};
+
+const DEFAULT_SOURCES = ['deezer', 'itunes', 'bandcamp', 'soundcloud', 'audiomack', 'mixcloud'];
+
+const OAUTH_SOURCES = {
+  deezer: 'Deezer',
+  spotify: 'Spotify',
+  yandex: 'Яндекс Музыка',
+  vk: 'VK Музыка',
+  youtube: 'YouTube Music'
+};
+
+const TOKEN_FIELDS = [
+  ['youtubeApiKey', 'YouTube API ключ', 'AIza…'],
+  ['yandexToken', 'Яндекс токен', 'Yandex token'],
+  ['vkToken', 'VK токен', 'VK token'],
+  ['spotifyClientId', 'Spotify Client ID', 'Client ID'],
+  ['spotifyClientSecret', 'Spotify Client Secret', 'Client Secret']
+];
+
+const THEME_LABELS = {
+  crimson: 'Малиновый', violet: 'Фиолетовый', emerald: 'Изумруд', amber: 'Янтарь',
+  ocean: 'Океан', mono: 'Монохром', sunset: 'Закат', neon: 'Неон', rose: 'Розовый',
+  ice: 'Лёд', cocoa: 'Какао', aurora: 'Аврора', cyber: 'Кибер', ultraviolet: 'Ультрафиолет'
+};
+
+const FONT_LABELS = { system: 'Системный', mono: 'Моно', grotesk: 'Гротеск' };
+const EQ_PRESETS = { flat: 'Без эффекта', bass: 'Басы', vocal: 'Вокал', night: 'Ночной' };
+const NUMERIC_SETTINGS = new Set(['blur', 'panelOpacity']);
+
+function loadSources() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('volna.sources') || 'null');
+    if (Array.isArray(stored) && stored.length) return stored.filter((id) => SOURCE_NAMES[id]);
+  } catch {
+    // повреждённое значение игнорируем
+  }
+  return [...DEFAULT_SOURCES];
+}
+
+function saveSources(next) {
+  localStorage.setItem('volna.sources', JSON.stringify(next));
+  emit('sources', next);
+}
+
+// applySettings() заменяет state.settings на «дефолты + переданный объект»,
+// поэтому всегда передаём полный набор настроек, а не только patch.
+function commitSettings(patch = {}) {
+  const next = { ...state.settings, ...patch };
+  applySettings(next); // CSS-переменные, api.useProxy и localStorage — внутри state.js
+  player.setBassBoost(Boolean(next.bassBoost));
+  player.syncAudioSettings(next);
+  emit('settings', next);
+  if (state.user) api.updateSettings(next).catch(() => {});
+  return next;
+}
+
+function readSettingValue(el) {
+  if (el.type === 'checkbox') return el.checked;
+  if (NUMERIC_SETTINGS.has(el.dataset.setting)) {
+    const value = Number(el.value);
+    return Number.isFinite(value) ? value : 0;
+  }
+  return el.value;
+}
+
+function backgroundMode(s) {
+  if (s.coverBackground !== false) return 'art';
+  if (s.backgroundVideoUrl) return 'video';
+  if (s.backgroundUrl) return 'custom';
+  if (s.gradientFrom || s.gradientTo) return 'gradient';
+  return 'default';
+}
+
+function backgroundPatch(mode, s) {
+  const patch = { coverBackground: false, backgroundUrl: '', backgroundVideoUrl: '' };
+  if (mode === 'art') patch.coverBackground = true;
+  if (mode === 'custom') patch.backgroundUrl = s.backgroundUrl || '';
+  if (mode === 'video') patch.backgroundVideoUrl = s.backgroundVideoUrl || '';
+  if (mode === 'gradient') {
+    patch.gradientFrom = s.gradientFrom || '#ff2d55';
+    patch.gradientTo = s.gradientTo || '#5a3cc8';
+  }
+  if (mode === 'default') {
+    patch.gradientFrom = '';
+    patch.gradientTo = '';
+  }
+  return patch;
+}
+
+export function renderSettings(container) {
+  const s = state.settings;
+  const sources = loadSources();
+  const modes = [
+    ['default', 'Обычный'],
+    ['gradient', 'Градиент'],
+    ['art', 'Обложка трека'],
+    ['custom', 'Своё изображение'],
+    ['video', 'Видео']
+  ];
+
+  container.innerHTML = `
+    <div class="settings-page">
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('user')} Профиль</h2>
+        <p class="muted">Ник, юзернейм, описание, дата рождения, гендер, фото и отправка на верификацию.</p>
+        <div class="settings-actions"><button class="btn btn--sm" data-go="#/profile">Открыть редактор профиля</button></div>
+      </section>
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('palette')} Оформление</h2>
+        <p class="muted">Glass/neon-оформление 1.0.3: стеклянные панели, мягкое свечение и анимированный фон.</p>
+        <div class="theme-grid">${Object.keys(THEMES).map((id) => `<button class="theme-card ${s.theme === id ? 'active' : ''}" data-theme="${esc(id)}"><span class="theme-dot" style="--theme-accent:${esc(THEMES[id].accent)};--theme-accent2:${esc(THEMES[id].accent2)}"></span><span>${esc(THEME_LABELS[id] || id)}</span></button>`).join('')}</div>
+        <div class="settings-row"><label>Шрифт</label><select data-setting="font">${Object.keys(FONTS).map((id) => `<option value="${esc(id)}" ${s.font === id ? 'selected' : ''}>${esc(FONT_LABELS[id] || id)}</option>`).join('')}</select></div>
+        <div class="settings-row"><label>Фон</label><select data-background-mode>${modes.map(([id, label]) => `<option value="${esc(id)}" ${backgroundMode(s) === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
+        <div class="settings-row"><label>Обложка трека как фон</label><input type="checkbox" data-setting="coverBackground" ${s.coverBackground !== false ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>URL фона</label><input data-setting="backgroundUrl" value="${esc(s.backgroundUrl || '')}" placeholder="https://… или /appearance/…" /></div>
+        <div class="settings-row"><label>Цвет градиента 1</label><input type="color" data-setting="gradientFrom" value="${esc(s.gradientFrom || '#ff2d55')}" /></div>
+        <div class="settings-row"><label>Цвет градиента 2</label><input type="color" data-setting="gradientTo" value="${esc(s.gradientTo || '#5a3cc8')}" /></div>
+        <div class="settings-row"><label>URL видео</label><input data-setting="backgroundVideoUrl" value="${esc(s.backgroundVideoUrl || '')}" placeholder="https://…/фон.mp4" /></div>
+        <div class="settings-row"><label>Размытие фона</label><input type="range" data-setting="blur" min="0" max="60" step="1" value="${esc(String(Number(s.blur) || 0))}" /></div>
+        <div class="settings-row"><label>Прозрачность панелей</label><input type="range" data-setting="panelOpacity" min="0.2" max="0.95" step="0.01" value="${esc(String(Number(s.panelOpacity) || 0.56))}" /></div>
+      </section>
+
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('equalizer')} Звук и плеер</h2>
+        <div class="settings-row"><label>Эквалайзер</label><select data-setting="eqPreset">${Object.entries(EQ_PRESETS).map(([id, label]) => `<option value="${esc(id)}" ${s.eqPreset === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
+        <div class="settings-row"><label>Реверберация</label><input type="checkbox" data-setting="reverb" ${s.reverb ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Караоке по умолчанию</label><input type="checkbox" data-setting="karaoke" ${s.karaoke ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Усиление баса</label><input type="checkbox" data-setting="bassBoost" ${s.bassBoost ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>AMOLED-режим</label><input type="checkbox" data-setting="amoled" ${s.amoled ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Уменьшить анимацию</label><input type="checkbox" data-setting="reducedMotion" ${s.reducedMotion ? 'checked' : ''} /></div>
+      </section>
+
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('globe')} Источники</h2>
+        <p class="muted">Audiomack — полное воспроизведение без входа. Mixcloud — поиск без входа; воспроизведение может быть недоступно в вашем регионе. Локальные аудиофайлы до 1 ГБ.</p>
+        <div class="source-chips">${Object.keys(SOURCE_NAMES).map((id) => `<label class="chip"><input type="checkbox" data-source="${esc(id)}" ${sources.includes(id) ? 'checked' : ''}/> ${esc(SOURCE_NAMES[id])}</label>`).join('')}</div>
+      </section>
+
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('shield')} Сеть и прокси</h2>
+        <div class="settings-row"><label>Прокси-потоки</label><input type="checkbox" data-setting="proxyStreams" ${s.proxyStreams !== false ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Автопрокси</label><input type="checkbox" data-setting="autoProxy" ${s.autoProxy !== false ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>URL VK-моста</label><input data-setting="vkBridgeUrl" value="${esc(s.vkBridgeUrl || '')}" placeholder="http://host:port" /></div>
+        <div class="settings-row"><label>Bandcamp через свой прокси</label><input type="checkbox" data-setting="bandcampUseProxy" ${s.bandcampUseProxy ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>URL прокси Bandcamp</label><input data-setting="bandcampProxyUrl" value="${esc(s.bandcampProxyUrl || '')}" placeholder="http://host:port" /></div>
+        <div class="settings-row"><label>Яндекс Музыка через свой прокси</label><input type="checkbox" data-setting="yandexUseProxy" ${s.yandexUseProxy ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>URL прокси Яндекса</label><input data-setting="yandexProxyUrl" value="${esc(s.yandexProxyUrl || '')}" placeholder="http://host:port" /></div>
+      </section>
+
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('user')} Вход в источники</h2>
+        <p class="muted">OAuth-вход доступен, если сервис настроен на сервере. Для остальных случаев используйте токены и ключи ниже.</p>
+        <div class="account-list">Загрузка…</div>
+      </section>
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('shield')} Токены и ключи</h2>
+        <p class="muted">Значения хранятся в зашифрованном виде. Оставьте поле пустым, чтобы не менять сохранённое значение.</p>
+        <div class="token-grid">Загрузка…</div>
+        <div class="settings-actions"><button class="btn btn--sm" data-save-integrations>Сохранить токены</button></div>
+      </section>
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('stats')} Статистика</h2>
+        <div class="stats-grid">Загрузка…</div>
+      </section>
+      <p class="muted version-line">Volna 1.0.3</p>
+    </div>`;
+
+  container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {
+    commitSettings({ theme: btn.dataset.theme });
+    container.querySelectorAll('[data-theme]').forEach((card) => card.classList.toggle('active', card === btn));
+  }));
+
+  container.querySelectorAll('[data-setting]').forEach((el) => el.addEventListener('change', () => {
+    commitSettings({ [el.dataset.setting]: readSettingValue(el) });
+  }));
+
+  const modeSelect = container.querySelector('[data-background-mode]');
+  if (modeSelect) modeSelect.addEventListener('change', () => {
+    commitSettings(backgroundPatch(modeSelect.value, state.settings));
+  });
+
+  container.querySelectorAll('[data-source]').forEach((el) => el.addEventListener('change', () => {
+    const id = el.dataset.source;
+    let next = loadSources();
+    if (el.checked && !next.includes(id)) next.push(id);
+    if (!el.checked) next = next.filter((item) => item !== id);
+    if (!next.length) {
+      el.checked = true;
+      toast('Оставьте хотя бы один источник', 'info');
+      return;
+    }
+    saveSources(next);
+  }));
+
+  loadAccounts(container.querySelector('.account-list'));
+  loadTokens(container.querySelector('.token-grid'));
+
+  const saveButton = container.querySelector('[data-save-integrations]');
+  if (saveButton) saveButton.addEventListener('click', async () => {
+    const patch = {};
+    container.querySelectorAll('[data-token]').forEach((input) => {
+      if (input.value.trim()) patch[input.dataset.token] = input.value.trim();
+    });
+    container.querySelectorAll('[data-clear-token][data-cleared="1"]').forEach((button) => {
+      patch[button.dataset.clearToken] = '';
+    });
+    if (!Object.keys(patch).length) {
+      toast('Нечего сохранять', 'info');
+      return;
+    }
+    saveButton.disabled = true;
+    try {
+      await api.saveIntegrations(patch);
+      toast('Токены и ключи сохранены', 'success');
+      loadTokens(container.querySelector('.token-grid'));
+      loadAccounts(container.querySelector('.account-list'));
+    } catch (err) {
+      toast(err.message || 'Не удалось сохранить токены', 'error');
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  loadStats(container.querySelector('.stats-grid'));
+}
+
+function openExternalUrl(url) {
+  if (window.desktop && typeof window.desktop.openExternal === 'function') {
+    Promise.resolve(window.desktop.openExternal(url)).catch(() => window.open(url, '_blank', 'noopener'));
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
+async function pollIntegration(provider, state) {
+  for (let i = 0; i < 80; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const result = await api.integrationPoll(provider, state);
+      if (result.status && result.status !== 'pending') return result;
+    } catch {
+      // временные ошибки опроса игнорируем
+    }
+  }
+  return { status: 'timeout' };
+}
+
+async function startIntegration(provider, external, button) {
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Ожидание…';
+  try {
+    const result = await api.integrationStart(provider);
+    if (result.url) openExternalUrl(result.url);
+    if (!result.state) {
+      toast('Откройте сайт сервиса и вставьте токен в разделе «Токены и ключи»', 'info');
+      return;
+    }
+    const outcome = await pollIntegration(provider, result.state);
+    if (outcome.status === 'done') {
+      toast('Аккаунт подключён', 'success');
+      loadAccounts(document.querySelector('.account-list'));
+    } else if (outcome.status === 'error') {
+      toast(outcome.error || 'Не удалось войти', 'error');
+    } else {
+      toast('Вход не завершён. Попробуйте ещё раз', 'info');
+    }
+  } catch (err) {
+    toast(err.message || 'Не удалось начать вход', 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
+
+async function loadAccounts(host) {
+  if (!host) return;
+  try {
+    const res = await api.integrationStatus();
+    const list = res.providers || res.integrations || res || {};
+    const rows = Object.entries(OAUTH_SOURCES).map(([id, label]) => {
+      const info = list[id] || {};
+      const connected = Boolean(info.connected);
+      const details = connected
+        ? [info.name, info.account].filter(Boolean).join(' · ') || 'Подключено'
+        : info.configured ? 'Не подключено' : 'Нет OAuth на сервере';
+      const action = connected
+        ? `<button class="btn btn--sm btn--ghost" data-account-disconnect="${esc(id)}">Отключить</button>`
+        : `<button class="btn btn--sm btn--ghost" data-account-login="${esc(id)}" ${info.configured ? '' : 'data-external="1"'}>${info.configured ? 'Войти' : 'Открыть сайт'}</button>`;
+      return `<div class="account-row">
+        <span>${esc(label)}<small class="muted">${esc(details)}</small></span>${action}
+      </div>`;
+    });
+    host.innerHTML = rows.join('');
+    host.querySelectorAll('[data-account-login]').forEach((button) => {
+      button.addEventListener('click', () => startIntegration(button.dataset.accountLogin, button.dataset.external === '1', button));
+    });
+    host.querySelectorAll('[data-account-disconnect]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          await api.integrationDisconnect(button.dataset.accountDisconnect);
+          toast('Аккаунт отключён', 'success');
+          loadAccounts(host);
+        } catch (err) {
+          toast(err.message || 'Не удалось отключить аккаунт', 'error');
+          button.disabled = false;
+        }
+      });
+    });
+  } catch {
+    host.innerHTML = '<p class="muted">Не удалось загрузить статус входов.</p>';
+  }
+}
+
+async function loadTokens(host) {
+  if (!host) return;
+  try {
+    const res = await api.integrations();
+    const list = res.integrations || {};
+    host.innerHTML = TOKEN_FIELDS.map(([key, label, placeholder]) => {
+      const saved = list[key] || {};
+      const hint = saved.set ? saved.hint : placeholder;
+      return `<div class="token-row">
+        <label for="token-${esc(key)}">${esc(label)}</label>
+        <input id="token-${esc(key)}" type="password" autocomplete="off" spellcheck="false"
+          data-token="${esc(key)}" data-original-hint="${esc(hint)}" placeholder="${esc(hint)}">
+        <button class="icon-btn token-clear ${saved.set ? '' : 'is-hidden'}" data-clear-token="${esc(key)}" title="Очистить">${icon('x')}</button>
+      </div>`;
+    }).join('');
+    host.querySelectorAll('[data-clear-token]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = host.querySelector(`[data-token="${button.dataset.clearToken}"]`);
+        const clearing = button.dataset.cleared !== '1';
+        if (clearing) {
+          button.dataset.cleared = '1';
+          button.classList.add('is-cleared');
+          button.title = 'Отменить очистку';
+          if (input) {
+            input.value = '';
+            input.placeholder = 'Будет удалено при сохранении';
+          }
+        } else {
+          delete button.dataset.cleared;
+          button.classList.remove('is-cleared');
+          button.title = 'Очистить';
+          if (input) input.placeholder = input.dataset.originalHint || '';
+        }
+      });
+    });
+  } catch {
+    host.innerHTML = '<p class="muted">Не удалось загрузить сохранённые токены.</p>';
+  }
+}
+
+async function loadStats(host) {
+  if (!host) return;
+  try {
+    const res = await api.stats();
+    const stats = res.stats || res || state.library.stats || {};
+    host.innerHTML = `
+      <div class="stat-card"><strong>${Number(stats.plays || 0)}</strong><span>прослушиваний</span></div>
+      <div class="stat-card"><strong>${Number(stats.minutes || 0)}</strong><span>минут</span></div>
+      <div class="stat-card"><strong>${Number(stats.likes || 0)}</strong><span>лайков</span></div>
+      <div class="stat-card"><strong>${esc((stats.topArtists || [])[0]?.name || '—')}</strong><span>топ-исполнитель</span></div>`;
+  } catch {
+    host.innerHTML = '<p class="muted">Статистика недоступна.</p>';
+  }
+}
+
+export { THEME_LABELS, EQ_PRESETS };

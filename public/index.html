@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="Volna — музыка без границ: поиск треков по сервисам, персональная волна, умные подборки, плейлисты, загрузки и общение в одном плеере.">
+  <title>Volna — музыка без границ</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css?v=11">
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="backdrop" aria-hidden="true">
+      <div class="backdrop__image" id="backdropImage"></div>
+      <video class="backdrop__video" id="backdropVideo" autoplay muted loop playsinline></video>
+      <div class="backdrop__orb backdrop__orb--a"></div>
+      <div class="backdrop__orb backdrop__orb--b"></div>
+      <div class="backdrop__shade"></div>
+      <div class="backdrop__noise"></div>
+    </div>
+
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar__left">
+        <div class="window-dots" id="windowDots" aria-hidden="true">
+          <button class="dot dot--close" data-win="close" tabindex="-1"></button>
+          <button class="dot dot--min" data-win="min" tabindex="-1"></button>
+          <button class="dot dot--max" data-win="max" tabindex="-1"></button>
+        </div>
+        <div class="titlebar__brand"><span class="brand-mark"></span><span>volna</span></div>
+      </div>
+      <div class="titlebar__drag"></div>
+      <div class="titlebar__right">
+        <button class="win-btn" data-win="min" title="Свернуть" aria-label="Свернуть">
+          <svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+        <button class="win-btn" data-win="max" title="Развернуть" aria-label="Развернуть">
+          <svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button class="win-btn win-btn--close" data-win="close" title="Закрыть" aria-label="Закрыть">
+          <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell" id="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Навигация"></aside>
+      <main class="main" id="main">
+        <div class="announcement" id="announcement" hidden></div>
+        <div class="page" id="page"></div>
+      </main>
+    </div>
+
+    <footer class="player" id="player" aria-label="Плеер"></footer>
+  </div>
+
+  <div class="auth" id="auth" hidden></div>
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="queue-panel" id="queuePanel" hidden></div>
+  <div class="now-playing" id="nowPlaying" hidden></div>
+  <div class="context-menu" id="contextMenu" hidden></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <input type="file" id="fileInput" accept="audio/*" multiple hidden>
+
+  <script src="/js/vendor/hls.min.js"></script>
+  <script type="module" src="/js/main.js?v=11"></script>
+</body>
+</html>

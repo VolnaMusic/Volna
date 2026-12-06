@@ -1,0 +1,112 @@
+{
+  "name": "volna-music",
+  "version": "1.0.3",
+  "private": true,
+  "description": "Volna — музыкальная площадка с поиском по сервисам, своей волной и плеером",
+  "author": {
+    "name": "Volna",
+    "email": "support@volna.app"
+  },
+  "homepage": "https://volna.app",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "node server/dev.js",
+    "icon": "node scripts/make-icon.js",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable",
+    "build:setup": "electron-builder --win nsis",
+    "build:linux": "electron-builder --linux --config.directories.output=dist-linux",
+    "build:desktop-all": "npm run build && npm run build:linux"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9",
+    "express": "^4.21.2",
+    "https-proxy-agent": "^7.0.6",
+    "socks-proxy-agent": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "app.volna.music",
+    "productName": "Volna",
+    "copyright": "Volna",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "public/**/*",
+      "updates/**/*",
+      "build/icon.png",
+      "certs/**/*",
+      "package.json",
+      "!**/*.map",
+      "!**/node_modules/**/{test,__tests__,tests,example,examples,docs,doc}/**"
+    ],
+    "extraResources": [
+      {
+        "from": "config.json",
+        "to": "config.json"
+      },
+      {
+        "from": "config.example.json",
+        "to": "config.example.json"
+      },
+      {
+        "from": "certs",
+        "to": "certs"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Volna-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Volna",
+      "artifactName": "Volna-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Volna-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "build/icon.png",
+      "category": "Audio",
+      "maintainer": "Volna <support@volna.app>",
+      "artifactName": "Volna-${version}-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "VolnaMusic",
+        "repo": "Volna",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

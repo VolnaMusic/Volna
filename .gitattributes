@@ -1,0 +1,21 @@
+# GitHub Linguist: статистика языков на странице репозитория
+*.js    linguist-language=JavaScript
+*.mjs   linguist-language=JavaScript
+*.cjs   linguist-language=JavaScript
+*.css   linguist-language=CSS
+*.html  linguist-language=HTML
+
+# Сторонний код и сборки не должны искажать проценты
+node_modules/**   linguist-vendored
+dist/**           linguist-generated
+dist-linux/**     linguist-generated
+release/**        linguist-generated
+certs/**          linguist-generated
+data/**           linguist-generated
+package-lock.json linguist-generated
+*.min.js          linguist-generated
+*.min.css         linguist-generated
+
+# Документация не участвует в подсчёте языков
+README.md         linguist-documentation
+updates/**        linguist-documentation

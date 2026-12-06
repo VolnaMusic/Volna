@@ -1,0 +1,52 @@
+{
+  "port": 45871,
+  "host": "127.0.0.1",
+  "google": {
+    "clientId": "",
+    "clientSecret": "",
+    "redirectUri": ""
+  },
+  "github": {
+    "clientId": "",
+    "clientSecret": "",
+    "redirectUri": "http://127.0.0.1:45871/api/auth/github/callback"
+  },
+  "yandex": {
+    "clientId": "",
+    "clientSecret": "",
+    "redirectUri": "http://127.0.0.1:45871/api/auth/yandex/callback"
+  },
+  "proxy": {
+    "enabled": true
+  },
+  "network": {
+    "bandcampProxyUrl": "",
+    "yandexProxyUrl": ""
+  },
+  "updates": {
+    "owner": "VolnaMusic",
+    "repo": "Volna",
+    "url": "",
+    "autoCheck": true
+  },
+  "oauth": {
+    "deezer": {
+      "clientId": "",
+      "clientSecret": ""
+    },
+    "spotify": {
+      "clientId": "",
+      "clientSecret": ""
+    },
+    "yandex": {
+      "clientId": "",
+      "clientSecret": ""
+    },
+    "vk": {
+      "clientId": "",
+      "clientSecret": "",
+      "redirectUri": "https://localhost:45872/api/integrations/vk/callback"
+    }
+  },
+  "integrations": {}
+}

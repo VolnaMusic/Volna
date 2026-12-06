@@ -1,0 +1,28 @@
+# Зависимости
+node_modules/
+
+# Сборки и релизы
+dist/
+dist-linux/
+release/
+build/win-unpacked/
+*.exe
+*.blockmap
+*.tar.gz
+
+# Локальные данные и секреты
+data/
+config.json
+certs/
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+
+# Временные файлы
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
