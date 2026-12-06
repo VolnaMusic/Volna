@@ -90,7 +90,14 @@ export function renderAuth(host, { config, onSuccess }) {
           <div class="field"><label for="authLogin">Логин или e-mail</label><input class="input" id="authLogin" name="login" autocomplete="username" placeholder="Например, kirill" required></div>
           <div class="field ${mode === 'register' ? '' : 'hidden'}" data-name-field><label for="authName">Имя</label><input class="input" id="authName" name="name" autocomplete="name" placeholder="Как к вам обращаться"></div>
           <div class="field ${mode === 'register' ? '' : 'hidden'}" data-email-field><label for="authEmail">E-mail (необязательно)</label><input class="input" id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-          <div class="field"><label for="authPassword">Пароль</label><input class="input" id="authPassword" name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="Минимум 6 символов" minlength="6" required></div>
+          <div class="field"><label for="authPassword">Пароль</label>
+            <div class="password-wrap">
+              <input class="input" id="authPassword" name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="Минимум 6 символов" minlength="6" required>
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Показать пароль" title="Показать пароль">${icon('eye')}</button>
+            </div>
+            <div class="password-meter" data-password-meter hidden><i></i><i></i><i></i><i></i><i></i><span></span></div>
+            <div class="caps-lock" data-caps hidden>${icon('info')} Caps Lock включён</div>
+          </div>
           <div class="auth-error" id="authError"></div>
           <button class="auth-submit" type="submit" id="authSubmit">${authArrow()} ${mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
         </form>
@@ -121,6 +128,51 @@ export function renderAuth(host, { config, onSuccess }) {
 
   const form = host.querySelector('#authForm');
   const error = host.querySelector('#authError');
+  const passwordInput = host.querySelector('#authPassword');
+  const passwordToggle = host.querySelector('[data-password-toggle]');
+  const passwordMeter = host.querySelector('[data-password-meter]');
+  const capsLock = host.querySelector('[data-caps]');
+
+  const scorePassword = (value) => {
+    let score = 0;
+    if (value.length >= 6) score += 1;
+    if (value.length >= 10) score += 1;
+    if (/[A-ZА-Я]/.test(value) && /[a-zа-я]/.test(value)) score += 1;
+    if (/\d/.test(value)) score += 1;
+    if (/[^\w\s]/.test(value)) score += 1;
+    return Math.min(5, score);
+  };
+  const paintPasswordMeter = () => {
+    if (!passwordMeter) return;
+    const value = passwordInput.value;
+    if (mode !== 'register' || !value) {
+      passwordMeter.hidden = true;
+      return;
+    }
+    const score = scorePassword(value);
+    passwordMeter.hidden = false;
+    passwordMeter.dataset.score = String(score);
+    const labels = ['Очень слабый', 'Слабый', 'Средний', 'Хороший', 'Надёжный', 'Отличный'];
+    const label = passwordMeter.querySelector('span');
+    if (label) label.textContent = labels[score] || '';
+    passwordMeter.querySelectorAll('i').forEach((bar, index) => bar.classList.toggle('is-on', index < score));
+  };
+  passwordToggle.addEventListener('click', () => {
+    const show = passwordInput.type === 'password';
+    passwordInput.type = show ? 'text' : 'password';
+    passwordToggle.classList.toggle('is-on', show);
+    passwordToggle.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+    passwordToggle.title = show ? 'Скрыть пароль' : 'Показать пароль';
+    passwordInput.focus();
+  });
+  passwordInput.addEventListener('input', paintPasswordMeter);
+  passwordInput.addEventListener('keyup', (event) => {
+    if (!capsLock) return;
+    capsLock.hidden = !(event.getModifierState && event.getModifierState('CapsLock'));
+  });
+  passwordInput.addEventListener('blur', () => {
+    if (capsLock) capsLock.hidden = true;
+  });
 
   const setMode = (next) => {
     mode = next;
@@ -133,6 +185,7 @@ export function renderAuth(host, { config, onSuccess }) {
     host.querySelector('#authSubmit').innerHTML = `${authArrow()} ${mode === 'login' ? 'Войти' : 'Зарегистрироваться'}`;
     host.querySelector('#authPassword').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
     error.textContent = '';
+    paintPasswordMeter();
   };
 
   host.querySelectorAll('[data-mode]').forEach((button) => {

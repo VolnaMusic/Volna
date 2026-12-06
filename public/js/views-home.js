@@ -15,6 +15,7 @@ import {
   waveHero
 } from './views-shared.js';
 import { loadProviders, state, updateBackdrop } from './state.js';
+import { player } from './player.js';
 
 const WAVE_MODES = [
   { id: 'normal', label: 'Обычная', icon: 'wave', queries: ['phonk mix', 'slowed reverb', 'indie electronic', 'russian rap'] },
@@ -106,6 +107,7 @@ export async function renderHome(root) {
       <h1 class="greeting__hello">${esc(greetingWord())}${first ? `, ${esc(first)}` : ''},<em>это для вас</em></h1>
       <div class="greeting__sub">Музыка из ваших сервисов — в одном месте</div>
       <div class="greeting__actions">
+        ${player.current ? `<button class="btn btn--ghost" data-home-resume>${icon('play')} Продолжить · ${esc(player.current.title)}</button>` : ''}
         <button class="btn btn--accent" data-home-play>${icon('play')} Слушать</button>
         <a class="btn btn--ghost" href="#/wave">${icon('wave')} Моя волна</a>
         <a class="btn btn--ghost" href="#/smart">${icon('sparkles')} Умные подборки</a>
@@ -126,6 +128,8 @@ export async function renderHome(root) {
   hero.querySelector('[data-wave-action="play"]').addEventListener('click', () => startWavePlayer('normal', false));
   hero.querySelector('[data-wave-action="refresh"]').addEventListener('click', () => startWavePlayer('normal', true));
   root.querySelector('[data-home-play]').addEventListener('click', () => startWavePlayer('normal', false));
+  const resumeButton = root.querySelector('[data-home-resume]');
+  if (resumeButton) resumeButton.addEventListener('click', () => player.play());
 
   const holder = root.querySelector('#homeShelves');
   let painted = false;

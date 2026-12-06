@@ -221,6 +221,28 @@ const api = {
   reorderPlaylist(id, from, to) {
     return this.request(`/playlists/${id}/reorder`, { method: 'POST', json: { from, to } });
   },
+  importPlaylist(payload) {
+    return this.request('/playlists/import', { method: 'POST', json: payload });
+  },
+  duplicatePlaylist(id) {
+    return this.request(`/playlists/${id}/duplicate`, { method: 'POST' });
+  },
+  mergePlaylists(ids, name) {
+    return this.request('/playlists/merge', { method: 'POST', json: { ids, name } });
+  },
+  removeTracksFromPlaylist(id, ids) {
+    return this.request(`/playlists/${id}/tracks/remove`, { method: 'POST', json: { ids } });
+  },
+  clearHistory() {
+    return this.request('/history', { method: 'DELETE' });
+  },
+  async exportAccount() {
+    const headers = {};
+    if (api.token) headers.authorization = `Bearer ${api.token}`;
+    const response = await fetch('/api/account/export', { headers });
+    if (!response.ok) throw new ApiError('Не удалось создать резервную копию', response.status, null);
+    return response.text();
+  },
 
   // local files
   async upload(file, meta = {}) {
@@ -300,8 +322,23 @@ const api = {
   socialMessages(userId, after = 0) {
     return this.request(`/social/messages?with=${encodeURIComponent(userId)}&after=${Number(after) || 0}`);
   },
-  socialSendMessage(to, text) {
-    return this.request('/social/messages', { method: 'POST', json: { to, text } });
+  socialSendMessage(to, text, replyTo = '') {
+    return this.request('/social/messages', { method: 'POST', json: { to, text, replyTo } });
+  },
+  socialEditMessage(id, text) {
+    return this.request(`/social/messages/${encodeURIComponent(id)}`, { method: 'PATCH', json: { text } });
+  },
+  socialDeleteMessage(id) {
+    return this.request(`/social/messages/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  socialTrackComments(sharedId) {
+    return this.request(`/social/tracks/${encodeURIComponent(sharedId)}/comments`);
+  },
+  socialAddComment(sharedId, text) {
+    return this.request(`/social/tracks/${encodeURIComponent(sharedId)}/comments`, { method: 'POST', json: { text } });
+  },
+  socialDeleteComment(sharedId, commentId) {
+    return this.request(`/social/tracks/${encodeURIComponent(sharedId)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' });
   },
   socialTracks() {
     return this.request('/social/tracks');

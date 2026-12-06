@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const express = require('express');
 const { Store } = require('./store');
 const { loadConfig } = require('./config');
@@ -42,6 +43,7 @@ function securityHeaders(req, res, next) {
 
 function rateLimit() {
   const buckets = new Map();
+  const limit = 900;
   return (req, res, next) => {
     const ip = req.ip || 'local';
     const now = Date.now();
@@ -51,10 +53,41 @@ function rateLimit() {
       buckets.set(ip, bucket);
     }
     bucket.count += 1;
-    if (bucket.count > 900) return res.status(429).json({ error: 'Слишком много запросов' });
+    res.setHeader('X-RateLimit-Limit', String(limit));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, limit - bucket.count)));
+    res.setHeader('X-RateLimit-Reset', String(Math.ceil(bucket.reset / 1000)));
+    if (bucket.count > limit) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.reset - now) / 1000))));
+      return res.status(429).json({ error: 'Слишком много запросов' });
+    }
     if (buckets.size > 2000) buckets.clear();
     next();
   };
+}
+
+// Сжимает JSON-ответы API без внешних зависимостей.
+function gzipJson(req, res, next) {
+  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return next();
+  const json = res.json.bind(res);
+  res.json = (body) => {
+    let data;
+    try {
+      data = Buffer.from(JSON.stringify(body));
+    } catch {
+      return json(body);
+    }
+    if (data.length < 1024) return json(body);
+    zlib.gzip(data, (err, zipped) => {
+      if (err) return json(body);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(zipped.length));
+      res.end(zipped);
+    });
+    return res;
+  };
+  next();
 }
 
 function createApp({ dataDir, config } = {}) {
@@ -82,9 +115,18 @@ function createApp({ dataDir, config } = {}) {
   app.use(express.json({ limit: '3mb' }));
   app.use(attachUser(store));
   app.use('/api', rateLimit());
+  app.use('/api', gzipJson);
 
   app.get('/api/health', (req, res) => {
-    res.json({ ok: true, app: 'Volna', time: Date.now(), users: store.data.users.length });
+    res.json({
+      ok: true,
+      app: 'Volna',
+      version: require('../package.json').version,
+      uptime: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / 1048576),
+      users: store.data.users.length,
+      time: Date.now()
+    });
   });
 
   app.get('/api/network', (req, res) => {

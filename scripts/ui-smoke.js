@@ -7,6 +7,8 @@ const errors = [];
 let stage = 'boot';
 
 app.disableHardwareAcceleration();
+app.on('render-process-gone', (event, contents, details) => console.error('[smoke] renderer-gone', JSON.stringify(details)));
+app.on('child-process-gone', (event, details) => console.error('[smoke] child-gone', JSON.stringify(details)));
 
 function log(...args) {
   console.log('[smoke]', ...args);
@@ -59,11 +61,15 @@ async function run() {
   const win = await createWindow();
   await wait(2500);
   stage = 'auth';
+  await win.webContents.executeJavaScript(`localStorage.clear(); location.reload();`).catch(() => {});
+  await wait(2000);
   const auth = await win.webContents.executeJavaScript(`(() => ({
     visible: !document.getElementById('auth').hidden,
     title: (document.querySelector('.auth-card__title') || {}).textContent || '',
     hasGoogle: Boolean(document.getElementById('googleBtn')),
     modules: document.querySelectorAll('script[type=module]').length,
+    passwordToggle: Boolean(document.querySelector('[data-password-toggle]')),
+    passwordMeter: Boolean(document.querySelector('[data-password-meter]')),
     bodyClass: document.body.className
   }))()`);
   log('auth', JSON.stringify(auth));
@@ -178,6 +184,43 @@ async function run() {
   })()`);
   log('m3u-import', JSON.stringify(m3uImport));
 
+  stage = 'library-tools';
+  const libraryTools = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    location.hash = '#/library?tab=playlists';
+    await wait(800);
+    const out = {
+      filter: Boolean(document.querySelector('[data-playlist-filter]')),
+      sort: Boolean(document.querySelector('[data-playlist-sort]')),
+      merge: Boolean(document.querySelector('[data-merge-playlists]')),
+      csv: Boolean(document.querySelector('[data-export-csv]'))
+    };
+    const newCard = document.querySelector('[data-new-playlist]');
+    if (newCard) {
+      newCard.click();
+      await wait(400);
+      const name = document.querySelector('.modal-backdrop [data-name]');
+      if (name) name.value = 'Smoke Merge';
+      const create = document.querySelector('.modal-backdrop [data-create]');
+      if (create) create.click();
+      await wait(1000);
+    }
+    location.hash = '#/library?tab=playlists';
+    await wait(800);
+    const merge = document.querySelector('[data-merge-playlists]');
+    if (merge) {
+      merge.click();
+      await wait(350);
+      out.mergeModal = Boolean(document.querySelector('.modal-backdrop'));
+      out.mergeItems = document.querySelectorAll('.merge-item').length;
+      const close = document.querySelector('.modal-backdrop [data-close]');
+      if (close) close.click();
+      await wait(200);
+    }
+    return out;
+  })()`);
+  log('library-tools', JSON.stringify(libraryTools));
+
   // Проверяем вкладки мессенджера и поиск по нику
   stage = 'chat-tabs';
   await win.webContents.executeJavaScript(`location.hash = '#/chat'`);
@@ -201,17 +244,102 @@ async function run() {
   })()`);
   log('chat-tabs', JSON.stringify(chat));
 
+  stage = 'chat-actions';
+  const chatActions = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const token1 = localStorage.getItem('volna.token');
+    const headers = (token) => ({ 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) });
+    const json = (url, options = {}) => fetch(url, options).then((r) => r.json());
+    const post = (url, token, body) => json(url, { method: 'POST', headers: headers(token), body: JSON.stringify(body || {}) });
+    const peerLogin = 'peer' + Date.now();
+    const reg = await post('/api/auth/register', '', { login: peerLogin, password: 'secret123', name: 'Peer Smoke' });
+    if (!reg.token) return { ok: false, reason: 'peer register failed', reg };
+    const peerId = reg.user.id;
+    await post('/api/social/friends/request', token1, { to: peerId });
+    const requests = await json('/api/social/friends/requests', { headers: headers(reg.token) });
+    const request = (requests.incoming || [])[0];
+    if (!request) return { ok: false, reason: 'no incoming request' };
+    await post('/api/social/friends/respond', reg.token, { id: request.id, accept: true });
+    await post('/api/social/messages', token1, { to: peerId, text: 'Smoke hello' });
+    location.hash = '#/chat?with=' + peerId;
+    await wait(1800);
+    const out = { ok: true, peerId };
+    out.pin = Boolean(document.querySelector('[data-chat-pin]'));
+    out.mute = Boolean(document.querySelector('[data-chat-mute]'));
+    out.emojis = document.querySelectorAll('[data-emoji]').length;
+    out.counter = Boolean(document.querySelector('[data-chat-counter]'));
+    out.bubbles = document.querySelectorAll('.chat-bubble-row').length;
+    out.actions = Boolean(document.querySelector('[data-reply]')) && Boolean(document.querySelector('[data-copy-message]'));
+    out.editButtons = document.querySelectorAll('[data-edit-message]').length;
+    const reply = document.querySelector('[data-reply]');
+    if (reply) { reply.click(); await wait(250); }
+    out.replyBar = Boolean(document.querySelector('[data-reply-bar]') && !document.querySelector('[data-reply-bar]').hidden);
+    const input = document.querySelector('[data-chat-input]');
+    if (input) { input.value = 'Reply text'; document.querySelector('[data-chat-form]').requestSubmit(); await wait(1500); }
+    out.replyQuote = document.querySelectorAll('.chat-bubble__reply').length;
+    const lastModal = () => [...document.querySelectorAll('.modal-backdrop')].pop();
+    const closeAll = () => document.querySelectorAll('.modal-backdrop').forEach((back) => back.remove());
+    const edit = [...document.querySelectorAll('[data-edit-message]')].pop();
+    if (edit) {
+      edit.click();
+      await wait(400);
+      const modal = lastModal();
+      const field = modal && modal.querySelector('[data-input]');
+      if (field) field.value = 'Edited smoke';
+      const save = modal && modal.querySelector('[data-yes]');
+      if (save) save.click();
+      await wait(1500);
+      out.editModalsLeft = document.querySelectorAll('.modal-backdrop').length;
+      closeAll();
+    }
+    out.edited = [...document.querySelectorAll('.chat-bubble__text')].some((el) => el.textContent.includes('Edited smoke'));
+    out.editedMark = Boolean([...document.querySelectorAll('.chat-bubble__time')].find((el) => el.textContent.includes('изменено')));
+    const del = [...document.querySelectorAll('[data-delete-message]')].pop();
+    if (del) {
+      del.click();
+      await wait(400);
+      const modal = lastModal();
+      const yes = modal && modal.querySelector('[data-yes]');
+      if (yes) yes.click();
+      await wait(1500);
+      out.deleteModalsLeft = document.querySelectorAll('.modal-backdrop').length;
+      closeAll();
+    }
+    out.deleted = ![...document.querySelectorAll('.chat-bubble__text')].some((el) => el.textContent.includes('Edited smoke'));
+    const searchToggle = document.querySelector('[data-chat-search-toggle]');
+    if (searchToggle) { searchToggle.click(); await wait(250); }
+    const searchField = document.querySelector('[data-chat-msg-search]');
+    if (searchField) {
+      searchField.value = 'Reply';
+      searchField.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(250);
+    }
+    out.searchFiltered = [...document.querySelectorAll('.chat-bubble-row')].some((row) => row.hidden);
+    const pin = document.querySelector('[data-chat-pin]');
+    if (pin) { pin.click(); await wait(400); }
+    out.pinned = pin ? pin.getAttribute('aria-pressed') === 'true' : false;
+    const mute = document.querySelector('[data-chat-mute]');
+    if (mute) { mute.click(); await wait(400); }
+    out.muted = mute ? mute.getAttribute('aria-pressed') === 'true' : false;
+    return out;
+  })()`);
+  log('chat-actions', JSON.stringify(chatActions));
+
   // Проверяем поиск с вводом
   stage = 'search-flow';
+  log('search: navigate');
   await win.webContents.executeJavaScript(`location.hash = '#/search'`);
   await wait(1000);
+  log('search: input');
   await win.webContents.executeJavaScript(`(() => {
     const input = document.getElementById('searchInput');
     input.value = 'phonk';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   })()`);
+  log('search: waiting for results');
   await wait(9000);
+  log('search: collect');
   const searchInfo = await win.webContents.executeJavaScript(`(() => ({
     rows: document.querySelectorAll('#searchBody .track').length,
     best: (document.querySelector('.result-best__title') || {}).textContent || '',
@@ -219,7 +347,10 @@ async function run() {
     bodyText: (document.getElementById('searchBody') || {}).innerText ? document.getElementById('searchBody').innerText.slice(0, 220) : '',
     chips: document.querySelectorAll('#sourceChips .chip').length,
     inputValue: (document.getElementById('searchInput') || {}).value || '',
-    history: JSON.parse(localStorage.getItem('volna.searchHistory') || '[]').slice(0, 5)
+    history: JSON.parse(localStorage.getItem('volna.searchHistory') || '[]').slice(0, 5),
+    filters: document.querySelectorAll('[data-result-source]').length,
+    sort: Boolean(document.querySelector('[data-result-sort]')),
+    explicit: Boolean(document.querySelector('[data-result-explicit]'))
   }))()`);
   log('search-flow', JSON.stringify(searchInfo));
 
@@ -230,79 +361,132 @@ async function run() {
     if (!row) return { ok: false, reason: 'no rows' };
     row.click();
     await new Promise((r) => setTimeout(r, 3500));
+    const like = document.querySelector('[data-pl-like]');
+    if (like) {
+      like.click();
+      await new Promise((r) => setTimeout(r, 700));
+    }
     const p = document.querySelector('.player__title');
-    return { ok: true, title: p ? p.textContent : '', hasExpand: Boolean(document.querySelector('[data-p=expand]')) };
+    const saved = JSON.parse(localStorage.getItem('volna.queue') || 'null');
+    return { ok: true, title: p ? p.textContent : '', hasExpand: Boolean(document.querySelector('[data-p=expand]')), queueSaved: Boolean(saved && saved.tracks && saved.tracks.length), liked: Boolean(document.querySelector('[data-pl-like].liked')) };
   })()`);
   log('playback', JSON.stringify(played));
 
   stage = 'overlays';
   const overlays = await win.webContents.executeJavaScript(`(async () => {
-    document.querySelector('[data-p="queue"]').click();
-    await new Promise((r) => setTimeout(r, 400));
-    const queueVisible = !document.getElementById('queuePanel').hidden;
-    const queuePanel = document.getElementById('queuePanel');
-    const saveQueue = queuePanel.querySelector('[data-q-save]');
-    if (saveQueue) {
-      saveQueue.click();
-      await new Promise((r) => setTimeout(r, 350));
-      const modal = document.querySelector('.modal-backdrop .modal');
-      if (modal) modal.querySelector('[data-close]').click();
-      await new Promise((r) => setTimeout(r, 150));
-    }
-    const queueSave = Boolean(saveQueue);
-    document.querySelector('[data-p="queue"]').click();
-    if (document.querySelector('[data-p="expand"]')) document.querySelector('[data-p="expand"]').click();
-    await new Promise((r) => setTimeout(r, 500));
-    const npVisible = !document.getElementById('nowPlaying').hidden;
-    let npSettings = null;
-    if (npVisible) {
-      document.querySelector('[data-np-settings]').click();
-      await new Promise((r) => setTimeout(r, 300));
-      const panel = document.getElementById('npSettings');
-      npSettings = {
-        toggle: Boolean(document.querySelector('[data-np-settings]')),
-        panel: Boolean(panel),
-        panelVisible: Boolean(panel && !panel.hidden),
-        presets: document.querySelectorAll('#npSettings [data-np-preset]').length,
-        eq: document.querySelectorAll('#npSettings [data-np-eq]').length,
-        rateRange: Boolean(document.getElementById('npRateRange')),
-        switches: document.querySelectorAll('#npSettings .switch').length,
-        sleepPresets: document.querySelectorAll('#npSettings [data-np-sleep-min]').length,
-        sleepTrack: Boolean(document.querySelector('#npSettings [data-np-sleep="track"]')),
-        radioButton: Boolean(document.querySelector('[data-np-radio]')),
-        lyricsColumn: Boolean(document.querySelector('.now-playing__lyrics'))
-      };
-      if (panel && !panel.hidden) {
-        const preset = document.querySelector('#npSettings [data-np-preset="slowed"]');
-        if (preset) preset.click();
-        document.querySelector('#npSettings [data-np-settings-close]').click();
+    const steps = [];
+    const step = (name) => steps.push(name);
+    try {
+      step('queue-open');
+      document.querySelector('[data-p="queue"]').click();
+      await new Promise((r) => setTimeout(r, 400));
+      const queueVisible = !document.getElementById('queuePanel').hidden;
+      const queuePanel = document.getElementById('queuePanel');
+      const saveQueue = queuePanel.querySelector('[data-q-save]');
+      if (saveQueue) {
+        step('queue-save');
+        saveQueue.click();
+        await new Promise((r) => setTimeout(r, 350));
+        const modal = [...document.querySelectorAll('.modal-backdrop .modal')].pop();
+        const closeButton = modal && modal.querySelector('[data-close]');
+        if (closeButton) closeButton.click();
+        await new Promise((r) => setTimeout(r, 150));
       }
-      document.querySelector('[data-np-close]').click();
+      const queueSave = Boolean(saveQueue);
+      const queueTools = {
+        filter: Boolean(queuePanel.querySelector('[data-q-filter]')),
+        sort: Boolean(queuePanel.querySelector('[data-q-sort]')),
+        dedupe: Boolean(queuePanel.querySelector('[data-q-dedupe]')),
+        played: Boolean(queuePanel.querySelector('[data-q-played]')),
+        remove: Boolean(queuePanel.querySelector('[data-q-remove]'))
+      };
+      step('queue-close');
+      document.querySelector('[data-p="queue"]').click();
+      step('expand');
+      document.querySelector('[data-p="expand"]').click();
+      await new Promise((r) => setTimeout(r, 500));
+      const npVisible = !document.getElementById('nowPlaying').hidden;
+      let npSettings = null;
+      if (npVisible) {
+        step('np-settings-open');
+        const settingsButton = document.querySelector('[data-np-settings]');
+        if (settingsButton) settingsButton.click();
+        await new Promise((r) => setTimeout(r, 300));
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
+        await new Promise((r) => setTimeout(r, 1200));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true }));
+        await new Promise((r) => setTimeout(r, 250));
+        const panel = document.getElementById('npSettings');
+        npSettings = {
+          toggle: Boolean(document.querySelector('[data-np-settings]')),
+          panel: Boolean(panel),
+          panelVisible: Boolean(panel && !panel.hidden),
+          presets: document.querySelectorAll('#npSettings [data-np-preset]').length,
+          eq: document.querySelectorAll('#npSettings [data-np-eq]').length,
+          rateRange: Boolean(document.getElementById('npRateRange')),
+          switches: document.querySelectorAll('#npSettings .switch').length,
+          sleepPresets: document.querySelectorAll('#npSettings [data-np-sleep-min]').length,
+          sleepTrack: Boolean(document.querySelector('#npSettings [data-np-sleep="track"]')),
+          sleepTracks: Boolean(document.querySelector('#npSettings [data-np-sleep="tracks"]')),
+          loopA: Boolean(document.querySelector('#npSettings [data-np-loop="a"].is-active')),
+          loopB: Boolean(document.querySelector('#npSettings [data-np-loop="b"].is-active')),
+          radioButton: Boolean(document.querySelector('[data-np-radio]')),
+          lyricsColumn: Boolean(document.querySelector('.now-playing__lyrics'))
+        };
+        const loopClear = document.querySelector('#npSettings [data-np-loop="clear"]');
+        if (loopClear) loopClear.click();
+        if (panel && !panel.hidden) {
+          step('np-preset');
+          const preset = document.querySelector('#npSettings [data-np-preset="slowed"]');
+          if (preset) preset.click();
+          step('np-settings-close');
+          const closeSettings = document.querySelector('#npSettings [data-np-settings-close]');
+          if (closeSettings) closeSettings.click();
+        }
+        step('np-close');
+        const npClose = document.querySelector('[data-np-close]');
+        if (npClose) npClose.click();
+      }
+      step('sleep-menu');
+      const sleepButton = document.querySelector('[data-p="sleep"]');
+      let sleepTimer = null;
+      if (sleepButton) {
+        sleepButton.click();
+        await new Promise((r) => setTimeout(r, 250));
+        const menu = document.getElementById('contextMenu');
+        const hasPresets = Boolean(menu && menu.querySelector('[data-key="min-15"]'));
+        const minButton = menu && menu.querySelector('[data-key="min-15"]');
+        if (minButton) minButton.click();
+        const active = sleepButton.classList.contains('is-on');
+        sleepButton.click();
+        await new Promise((r) => setTimeout(r, 200));
+        const menuAfter = document.getElementById('contextMenu');
+        const offButton = menuAfter && menuAfter.querySelector('[data-key="off"]');
+        if (offButton) offButton.click();
+        sleepTimer = { button: true, hasPresets, active, offWorked: !sleepButton.classList.contains('is-on') };
+      }
+      step('speed-pop');
+      const speedToggle = document.querySelector('#plSpeedBtn');
+      if (speedToggle) speedToggle.click();
+      await new Promise((r) => setTimeout(r, 300));
+      const speedOpen = Boolean(document.querySelector('.speed-pop'));
+      const speedPreset = document.querySelector('.speed-pop [data-preset="slowed"]');
+      if (speedPreset) speedPreset.click();
+      const rate = window.__rate || null;
+      const speedButton = document.querySelector('#plSpeedBtn');
+      if (speedButton) speedButton.click();
+      return { queueVisible, queueSave, queueTools, npVisible, npSettings, sleepTimer, speedOpen, rate };
+    } catch (err) {
+      const modal = document.querySelector('.modal-backdrop .modal');
+      return {
+        error: String((err && err.message) || err),
+        steps,
+        modalHtml: modal ? modal.innerHTML.slice(0, 220) : '',
+        modals: document.querySelectorAll('.modal-backdrop').length,
+        modalTitles: [...document.querySelectorAll('.modal-backdrop .modal__title')].map((el) => el.textContent.trim())
+      };
     }
-    const sleepButton = document.querySelector('[data-p="sleep"]');
-    let sleepTimer = null;
-    if (sleepButton) {
-      sleepButton.click();
-      await new Promise((r) => setTimeout(r, 250));
-      const menu = document.getElementById('contextMenu');
-      const hasPresets = Boolean(menu && menu.querySelector('[data-key="min-15"]'));
-      const minButton = menu && menu.querySelector('[data-key="min-15"]');
-      if (minButton) minButton.click();
-      const active = sleepButton.classList.contains('is-on');
-      sleepButton.click();
-      await new Promise((r) => setTimeout(r, 200));
-      const menuAfter = document.getElementById('contextMenu');
-      const offButton = menuAfter && menuAfter.querySelector('[data-key="off"]');
-      if (offButton) offButton.click();
-      sleepTimer = { button: true, hasPresets, active, offWorked: !sleepButton.classList.contains('is-on') };
-    }
-    document.querySelector('#plSpeedBtn').click();
-    await new Promise((r) => setTimeout(r, 300));
-    const speedOpen = Boolean(document.querySelector('.speed-pop'));
-    if (speedOpen) document.querySelector('.speed-pop [data-preset="slowed"]').click();
-    const rate = window.__rate || null;
-    document.querySelector('#plSpeedBtn').click();
-    return { queueVisible, queueSave, npVisible, npSettings, sleepTimer, speedOpen, rate };
   })()`);
   log('overlays', JSON.stringify(overlays));
 
@@ -327,6 +511,7 @@ async function run() {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await wait(200);
     const closed = host.hidden;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
     await wait(300);
     const shortcuts = Boolean(document.querySelector('.shortcuts-modal'));
@@ -337,6 +522,26 @@ async function run() {
   })()`);
   log('command-palette', JSON.stringify(palette));
 
+  stage = 'notifications';
+  const notifications = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const button = document.querySelector('[data-notifications]');
+    if (!button) return { ok: false, reason: 'no bell' };
+    button.click();
+    await wait(500);
+    const pop = document.getElementById('notifPop');
+    const info = {
+      ok: Boolean(pop && !pop.hidden),
+      rows: pop ? pop.querySelectorAll('.notif-row').length : 0,
+      hasClose: Boolean(pop && pop.querySelector('[data-notif-close]'))
+    };
+    if (pop && pop.querySelector('[data-notif-close]')) pop.querySelector('[data-notif-close]').click();
+    await wait(250);
+    info.closed = pop.hidden;
+    return info;
+  })()`);
+  log('notifications', JSON.stringify(notifications));
+
   stage = 'search-history';
   const searchHistory = await win.webContents.executeJavaScript(`(async () => {
     location.hash = '#/search';
@@ -345,11 +550,16 @@ async function run() {
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 250));
-    return {
+    const result = {
       panel: Boolean(document.querySelector('.search-history')),
       chips: [...document.querySelectorAll('[data-history]')].map((el) => el.textContent.trim()).slice(0, 5),
       hasClear: Boolean(document.querySelector('[data-history-clear]'))
     };
+    location.hash = '#/liked';
+    await new Promise((r) => setTimeout(r, 700));
+    result.likesTools = Boolean(document.querySelector('[data-likes-filter]')) && Boolean(document.querySelector('[data-likes-sort]'));
+    result.likedRows = document.querySelectorAll('#page .track').length;
+    return result;
   })()`);
   log('search-history', JSON.stringify(searchHistory));
 
@@ -383,6 +593,6 @@ async function run() {
 }
 
 run().catch((err) => {
-  console.error('[smoke] fatal', err);
+  console.error('[smoke] fatal', (err && err.stack) || err);
   app.exit(2);
 });

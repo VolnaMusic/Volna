@@ -133,6 +133,82 @@ function createLibraryRouter({ store, dataDir }) {
     res.json({ playlist: publicPlaylist(playlist) });
   });
 
+  router.post('/playlists/import', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const name = cleanText(req.body && req.body.name, 80) || 'Импортированный плейлист';
+    const description = cleanText(req.body && req.body.description, 300);
+    const seen = new Set();
+    const tracks = (Array.isArray(req.body && req.body.tracks) ? req.body.tracks : [])
+      .map(cleanTrack)
+      .filter((track) => {
+        if (!track || seen.has(track.id)) return false;
+        seen.add(track.id);
+        return true;
+      })
+      .slice(0, 1000);
+    const playlist = {
+      id: crypto.randomUUID(),
+      name,
+      description,
+      cover: '',
+      tracks,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    ud.playlists.unshift(playlist);
+    store.save();
+    res.json({ playlist: publicPlaylist(playlist) });
+  });
+
+  router.post('/playlists/:id/duplicate', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const source = ud.playlists.find((p) => p.id === req.params.id);
+    if (!source) return res.status(404).json({ error: 'Плейлист не найден' });
+    const copy = {
+      id: crypto.randomUUID(),
+      name: `${source.name} (копия)`.slice(0, 80),
+      description: source.description || '',
+      cover: source.cover || '',
+      tracks: source.tracks.map((track) => ({ ...track })),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    const at = ud.playlists.findIndex((p) => p.id === source.id);
+    ud.playlists.splice(at + 1, 0, copy);
+    store.save();
+    res.json({ playlist: publicPlaylist(copy) });
+  });
+
+  router.post('/playlists/merge', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const ids = Array.isArray(req.body && req.body.ids) ? [...new Set(req.body.ids.map(String))] : [];
+    const sources = ids.map((id) => ud.playlists.find((p) => p.id === id)).filter(Boolean);
+    if (sources.length < 2) return res.status(400).json({ error: 'Выберите минимум два плейлиста' });
+    const name = cleanText(req.body && req.body.name, 80) || `Общий плейлист`;
+    const seen = new Set();
+    const tracks = [];
+    for (const playlist of sources) {
+      for (const track of playlist.tracks || []) {
+        const key = track && track.id;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        tracks.push({ ...track });
+      }
+    }
+    const merged = {
+      id: crypto.randomUUID(),
+      name,
+      description: `Объединено из ${sources.length} плейлистов Volna`,
+      cover: '',
+      tracks,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    ud.playlists.unshift(merged);
+    store.save();
+    res.json({ playlist: publicPlaylist(merged), mergedFrom: sources.length });
+  });
+
   router.patch('/playlists/:id', (req, res) => {
     const ud = store.userData(req.user.id);
     const playlist = ud.playlists.find((p) => p.id === req.params.id);
@@ -182,6 +258,56 @@ function createLibraryRouter({ store, dataDir }) {
     playlist.updatedAt = Date.now();
     store.save();
     res.json({ playlist: publicPlaylist(playlist) });
+  });
+
+  router.post('/playlists/:id/tracks/remove', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const playlist = ud.playlists.find((p) => p.id === req.params.id);
+    if (!playlist) return res.status(404).json({ error: 'Плейлист не найден' });
+    const ids = new Set((Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(String));
+    if (!ids.size) return res.status(400).json({ error: 'Не выбраны треки' });
+    const before = playlist.tracks.length;
+    playlist.tracks = playlist.tracks.filter((track) => !ids.has(String(track.id)));
+    playlist.updatedAt = Date.now();
+    store.save();
+    res.json({ playlist: publicPlaylist(playlist), removed: before - playlist.tracks.length });
+  });
+
+  router.delete('/history', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const before = (ud.history || []).length;
+    ud.history = [];
+    store.save();
+    res.json({ ok: true, removed: before });
+  });
+
+  router.get('/account/export', (req, res) => {
+    const ud = store.userData(req.user.id);
+    const payload = {
+      app: 'Volna',
+      type: 'account-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      user: {
+        login: req.user.login,
+        username: req.user.username || '',
+        name: req.user.name || '',
+        bio: req.user.bio || '',
+        status: req.user.status || '',
+        gender: req.user.gender || '',
+        birthDate: req.user.birthDate || '',
+        avatar: req.user.avatar || ''
+      },
+      likes: Object.values(ud.likes || {}),
+      playlists: ud.playlists.map(publicPlaylist),
+      uploads: (ud.uploads || []).map((track) => ({ ...track })),
+      history: (ud.history || []).slice(0, 100),
+      settings: ud.settings || {},
+      stats: ud.stats || {}
+    };
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="volna-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.send(JSON.stringify(payload, null, 2));
   });
 
   router.post('/playlists/:id/reorder', (req, res) => {
@@ -391,6 +517,7 @@ function createLibraryRouter({ store, dataDir }) {
       audio: `/uploads/${fileName}`,
       page: '',
       playable: true,
+      size: req.body.length,
       addedAt: Date.now()
     };
     ud.uploads.unshift(track);

@@ -104,6 +104,35 @@ function exportPlaylists(list) {
   toast(`Экспортировано плейлистов: ${playlists.length}`, 'success');
 }
 
+const playlistsView = { filter: '', sort: 'recent' };
+const historyView = { filter: '' };
+
+function exportPlaylistsCsv(list) {
+  const playlists = Array.isArray(list) ? list : state.library.playlists || [];
+  const quote = (value) => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
+  const rows = [['playlist', 'title', 'artist', 'album', 'source', 'duration', 'audio', 'page']];
+  for (const playlist of playlists) {
+    for (const track of playlist.tracks || []) {
+      rows.push([
+        playlist.name,
+        track.title,
+        track.artist,
+        track.album,
+        track.source,
+        Math.round(Number(track.duration) || 0),
+        track.audio,
+        track.page
+      ]);
+    }
+  }
+  downloadText(
+    `\uFEFF${rows.map((row) => row.map(quote).join(',')).join('\r\n')}`,
+    'text/csv;charset=utf-8',
+    `volna-playlists-${new Date().toISOString().slice(0, 10)}.csv`
+  );
+  toast(`Экспортировано в CSV: ${rows.length - 1} треков`, 'success');
+}
+
 function downloadText(content, type, filename) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
@@ -172,6 +201,85 @@ function parseM3u(text, fileName) {
   };
 }
 
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch !== '\r') {
+      field += ch;
+    }
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function parseCsvPlaylists(text) {
+  const rows = parseCsv(String(text || '').replace(/^\uFEFF/, ''));
+  if (rows.length < 2) return [];
+  const header = rows[0].map((cell) => cell.trim().toLowerCase());
+  const column = (name) => header.indexOf(name);
+  const idx = {
+    playlist: column('playlist'),
+    title: column('title'),
+    artist: column('artist'),
+    album: column('album'),
+    source: column('source'),
+    duration: column('duration'),
+    audio: column('audio'),
+    page: column('page')
+  };
+  if (idx.title < 0) return [];
+  const groups = new Map();
+  for (const row of rows.slice(1)) {
+    const title = cleanImportText(row[idx.title], 180);
+    if (!title) continue;
+    const name = cleanImportText(idx.playlist >= 0 ? row[idx.playlist] : '', 80) || 'Импортированный CSV';
+    const artist = cleanImportText(idx.artist >= 0 ? row[idx.artist] : '', 160);
+    const track = {
+      id: `csv:${title}:${artist}`.slice(0, 200),
+      title,
+      artist,
+      album: cleanImportText(idx.album >= 0 ? row[idx.album] : '', 160),
+      source: cleanImportText(idx.source >= 0 ? row[idx.source] : '', 30),
+      duration: Math.max(0, Number(idx.duration >= 0 ? row[idx.duration] : 0) || 0),
+      audio: cleanImportText(idx.audio >= 0 ? row[idx.audio] : '', 1200),
+      page: cleanImportText(idx.page >= 0 ? row[idx.page] : '', 800),
+      cover: '',
+      playable: true
+    };
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(track);
+  }
+  return [...groups.entries()].map(([name, tracks]) => ({ name, description: 'Импортировано из CSV', tracks }));
+}
+
 async function resolveM3uTracks(tracks) {
   const resolved = new Array(tracks.length);
   const limit = Math.min(60, tracks.length);
@@ -206,7 +314,14 @@ async function importPlaylists(file, onDone) {
     if (file.size > 8 * 1024 * 1024) throw new Error('Файл слишком большой');
     const text = await file.text();
     const name = String(file.name || '').toLowerCase();
-    if (name.endsWith('.m3u') || name.endsWith('.m3u8') || /^#EXTM3U/i.test(text)) {
+    if (name.endsWith('.csv') || /^\uFEFF?playlist,title/i.test(text)) {
+      const groups = parseCsvPlaylists(text);
+      if (!groups.length) {
+        toast('В CSV-файле не найдено треков', 'error');
+        return;
+      }
+      data = { playlists: groups };
+    } else if (name.endsWith('.m3u') || name.endsWith('.m3u8') || /^#EXTM3U/i.test(text)) {
       const parsed = parseM3u(text, file.name);
       if (!parsed.tracks.length) {
         toast('В M3U-файле не найдено треков', 'error');
@@ -416,8 +531,8 @@ export async function renderLibrary(root, params = {}) {
       <button class="btn" data-export-m3u>${icon('download')} Экспорт M3U8</button>
       <button class="btn" data-import>${icon('upload')} Импорт</button>
       <button class="btn" data-upload>${icon('upload')} Загрузить</button>`)}
-    <input type="file" id="playlistImportInput" accept=".json,.m3u,.m3u8,application/json,audio/x-mpegurl,application/vnd.apple.mpegurl" hidden>
-    <div class="note" style="margin-bottom:14px">Импорт поддерживает JSON, M3U и M3U8 — файл можно просто перетащить на страницу библиотеки.</div>
+    <input type="file" id="playlistImportInput" accept=".json,.m3u,.m3u8,.csv,application/json,audio/x-mpegurl,application/vnd.apple.mpegurl,text/csv" hidden>
+    <div class="note" style="margin-bottom:14px">Импорт поддерживает JSON, M3U, M3U8 и CSV — файл можно просто перетащить на страницу библиотеки.</div>
     <div class="stat-row">
       <div class="stat-card"><div class="stat-card__value">${statLiked}</div><div class="stat-card__label">в любимых</div></div>
       <div class="stat-card"><div class="stat-card__value">${lib.playlists.length}</div><div class="stat-card__label">плейлистов</div></div>
@@ -450,7 +565,7 @@ export async function renderLibrary(root, params = {}) {
     if (!file) return;
     await importPlaylists(file, () => renderLibrary(root, { tab }));
   });
-  const playlistFile = (file) => /\.(json|m3u|m3u8)$/i.test(String(file && file.name || ''));
+  const playlistFile = (file) => /\.(json|m3u|m3u8|csv)$/i.test(String(file && file.name || ''));
   const hideUploadOverlay = () => {
     const overlay = document.getElementById('dropOverlay');
     if (overlay) overlay.classList.remove('is-visible');
@@ -476,31 +591,63 @@ export async function renderLibrary(root, params = {}) {
 
   if (tab === 'playlists') {
     body.innerHTML = `
-      <div class="playlist-grid" data-playlist-grid>
-        <article class="playlist-card" data-new-playlist>
+      <div class="library-tools">
+        <label class="queue-filter">${icon('search')}<input data-playlist-filter placeholder="Найти плейлист" aria-label="Поиск плейлистов" value="${esc(playlistsView.filter)}"></label>
+        <select class="queue-sort" data-playlist-sort aria-label="Сортировка плейлистов">
+          <option value="recent">Недавние</option>
+          <option value="name">По названию</option>
+          <option value="tracks">По числу треков</option>
+        </select>
+        <button class="btn btn--sm btn--ghost" data-merge-playlists>${icon('layers')} Объединить</button>
+        <button class="btn btn--sm btn--ghost" data-export-csv>${icon('download')} CSV</button>
+      </div>
+      <div class="playlist-grid" data-playlist-grid></div>`;
+    const grid = body.querySelector('[data-playlist-grid]');
+    const paintGrid = () => {
+      let list = [...lib.playlists];
+      const needle = playlistsView.filter.trim().toLowerCase();
+      if (needle) list = list.filter((playlist) => String(playlist.name).toLowerCase().includes(needle));
+      if (playlistsView.sort === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ru'));
+      else if (playlistsView.sort === 'tracks') list.sort((a, b) => (b.tracks ? b.tracks.length : 0) - (a.tracks ? a.tracks.length : 0));
+      else list.sort((a, b) => (Number(b.updatedAt) || Number(b.createdAt) || 0) - (Number(a.updatedAt) || Number(a.createdAt) || 0));
+      grid.innerHTML = `<article class="playlist-card" data-new-playlist>
           <div class="playlist-card__art" style="display:grid;place-items:center;background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.15)">
             ${icon('plus')}
           </div>
           <div class="playlist-card__title">Новый плейлист</div>
           <div class="playlist-card__sub">Соберите свой набор</div>
         </article>
-        ${lib.playlists.map(playlistCard).join('')}
-      </div>
-      ${!lib.playlists.length ? '<p class="note" style="margin-top:16px">Плейлистов пока нет. Создайте первый — или добавьте трек в плейлист из поиска.</p>' : ''}`;
-    body.querySelector('[data-new-playlist]').addEventListener('click', () =>
-      createPlaylistModal((playlist) => {
-        location.hash = `#/playlist/${playlist.id}`;
-      })
-    );
-    bindPlaylistCards(body, (id) => { location.hash = `#/playlist/${id}`; });
-    body.querySelectorAll('[data-playlist-id]').forEach((el) => {
-      el.addEventListener('contextmenu', (event) => {
-        event.preventDefault();
-        const playlist = findPlaylist(el.dataset.playlistId);
-        if (!playlist) return;
-        openMenuForPlaylist(playlist, event.clientX, event.clientY);
+        ${list.map(playlistCard).join('')}
+        ${!list.length ? `<p class="note" style="grid-column:1/-1">${lib.playlists.length ? 'Плейлистов с таким названием нет.' : 'Плейлистов пока нет. Создайте первый — или добавьте трек в плейлист из поиска.'}</p>` : ''}`;
+      grid.querySelector('[data-new-playlist]').addEventListener('click', () =>
+        createPlaylistModal((playlist) => {
+          location.hash = `#/playlist/${playlist.id}`;
+        })
+      );
+      bindPlaylistCards(grid, (id) => { location.hash = `#/playlist/${id}`; });
+      grid.querySelectorAll('[data-playlist-id]').forEach((el) => {
+        el.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          const playlist = findPlaylist(el.dataset.playlistId);
+          if (!playlist) return;
+          openMenuForPlaylist(playlist, event.clientX, event.clientY);
+        });
       });
+    };
+    paintGrid();
+    const filter = body.querySelector('[data-playlist-filter]');
+    filter.addEventListener('input', () => {
+      playlistsView.filter = filter.value;
+      paintGrid();
     });
+    const sort = body.querySelector('[data-playlist-sort]');
+    sort.value = playlistsView.sort;
+    sort.addEventListener('change', () => {
+      playlistsView.sort = sort.value;
+      paintGrid();
+    });
+    body.querySelector('[data-merge-playlists]').addEventListener('click', openMergePlaylists);
+    body.querySelector('[data-export-csv]').addEventListener('click', () => exportPlaylistsCsv());
     return;
   }
 
@@ -603,7 +750,7 @@ export async function renderLibrary(root, params = {}) {
 
   if (tab === 'history') {
     const seenHistory = new Set();
-    const items = (lib.history || []).filter((item) => {
+    const allItems = (lib.history || []).filter((item) => {
       const track = item && item.track ? item.track : item;
       const id = String((track && track.id) || (item && item.trackId) || '');
       const key = `${id}:${Math.floor((Number(item && item.at) || 0) / 60000)}`;
@@ -611,7 +758,7 @@ export async function renderLibrary(root, params = {}) {
       seenHistory.add(key);
       return true;
     }).slice(0, 60);
-    if (!items.length) {
+    if (!allItems.length) {
       body.innerHTML = emptyState({
         iconName: 'clock',
         title: 'История пуста',
@@ -621,34 +768,187 @@ export async function renderLibrary(root, params = {}) {
       });
       return;
     }
+    const needle = historyView.filter.trim().toLowerCase();
+    const items = allItems.filter((item) => {
+      const track = item.track || item;
+      return !needle || `${track.title} ${track.artist}`.toLowerCase().includes(needle);
+    });
     const tracks = uniqueTracks(items, 60);
-    body.innerHTML = `<div class="playlist-actions">
+    body.innerHTML = `<div class="library-tools">
+        <label class="queue-filter">${icon('search')}<input data-history-filter placeholder="Найти в истории" aria-label="Поиск в истории" value="${esc(historyView.filter)}"></label>
+        <button class="btn btn--sm btn--ghost" data-history-clear>${icon('trash')} Очистить историю</button>
+      </div>
+      <div class="playlist-actions">
         <button class="fab" data-history-play aria-label="Слушать">${icon('play')}</button>
         <span class="dim" style="font-size:12px">${tracks.length} ${plural(tracks.length, 'уникальный трек', 'уникальных трека', 'уникальных треков')}</span>
       </div>
-      <div class="tracklist">${items
-        .map(
-          (item, i) => `<div style="display:flex;flex-direction:column">
-            ${trackRow(item.track, i, { number: i + 1, showAlbum: false })}
-            <div class="note" style="margin:-4px 0 4px 92px">${esc(timeAgo(item.at))}</div>
-          </div>`
-        )
-        .join('')}</div>`;
-    const historyTracks = items.map((item) => item.track);
-    bindTracks(body, historyTracks, { title: 'История', type: 'history' });
-    body.querySelector('[data-history-play]').addEventListener('click', () => {
-      const first = historyTracks[0];
-      if (first) playTracks(uniqueTracks(historyTracks, 60), 0, { title: 'История', type: 'history' });
+      ${items.length
+        ? `<div class="tracklist">${items
+            .map((item, i) => {
+              const track = item.track || item;
+              return `<div class="history-item" data-history-item="${esc(`${track.title} ${track.artist}`.toLowerCase())}" style="display:flex;flex-direction:column">
+                ${trackRow(track, i, { number: i + 1, showAlbum: false })}
+                <div class="note" style="margin:-4px 0 4px 92px">${esc(timeAgo(item.at))}</div>
+              </div>`;
+            })
+            .join('')}</div>`
+        : `<p class="note">Ничего не найдено по запросу «${esc(historyView.filter)}».</p>`}`;
+    const historyTracks = items.map((item) => item.track || item);
+    if (items.length) bindTracks(body, historyTracks, { title: 'История', type: 'history' });
+    const playButton = body.querySelector('[data-history-play]');
+    if (playButton) {
+      playButton.addEventListener('click', () => {
+        if (historyTracks.length) playTracks(uniqueTracks(historyTracks, 60), 0, { title: 'История', type: 'history' });
+      });
+    }
+    const historyFilter = body.querySelector('[data-history-filter]');
+    historyFilter.addEventListener('input', () => {
+      historyView.filter = historyFilter.value;
+      const value = historyFilter.value.trim().toLowerCase();
+      body.querySelectorAll('[data-history-item]').forEach((el) => {
+        el.hidden = Boolean(value) && !el.dataset.historyItem.includes(value);
+      });
+    });
+    body.querySelector('[data-history-clear]').addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Очистить историю?',
+        text: 'История прослушиваний и статистика по ней будут удалены. Плейлисты и любимые треки останутся.',
+        confirm: 'Очистить'
+      });
+      if (!ok) return;
+      try {
+        await api.clearHistory();
+        await refreshLibrary(true);
+        toast('История очищена', 'success');
+        renderLibrary(root, { tab: 'history' });
+      } catch (err) {
+        toast(err.message, 'error');
+      }
     });
   }
+}
+
+function openMergePlaylists() {
+  const playlists = state.library.playlists || [];
+  if (playlists.length < 2) {
+    toast('Нужно минимум два плейлиста', 'info');
+    return;
+  }
+  openModal({
+    title: 'Объединить плейлисты',
+    sub: 'Выберите плейлисты — повторяющиеся треки попадут в новый один раз',
+    body: `<div class="field"><label>Название нового плейлиста</label><input class="input" data-merge-name placeholder="Например, Всё лучшее" maxlength="60"></div>
+      <div class="merge-list">${playlists
+        .map(
+          (playlist) => `<label class="merge-item"><input type="checkbox" value="${esc(playlist.id)}"> <span>${esc(playlist.name)}</span><small>${playlist.tracks.length} треков</small></label>`
+        )
+        .join('')}</div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" data-close>Отмена</button>
+        <button class="btn btn--accent" data-merge>Объединить</button>
+      </div>`,
+    onMount(root, close) {
+      root.querySelector('[data-merge]').addEventListener('click', async (event) => {
+        const ids = [...root.querySelectorAll('.merge-item input:checked')].map((input) => input.value);
+        if (ids.length < 2) {
+          toast('Выберите минимум два плейлиста', 'info');
+          return;
+        }
+        const button = event.currentTarget;
+        button.disabled = true;
+        const name = root.querySelector('[data-merge-name]').value.trim() || 'Общий плейлист';
+        try {
+          const result = await api.mergePlaylists(ids, name);
+          await refreshLibrary(true);
+          close();
+          toast(`Объединено плейлистов: ${result.mergedFrom}`, 'success');
+          location.hash = `#/playlist/${result.playlist.id}`;
+        } catch (err) {
+          toast(err.message, 'error');
+          button.disabled = false;
+        }
+      });
+    }
+  });
 }
 
 function openMenuForPlaylist(playlist, x, y) {
   const items = [
     { key: 'open', label: 'Открыть', icon: 'folder', action: () => { location.hash = `#/playlist/${playlist.id}`; } },
     { key: 'play', label: 'Слушать', icon: 'play', action: () => playTracks(playlist.tracks, 0, { title: playlist.name, type: 'playlist', id: playlist.id }) },
+    {
+      key: 'queue',
+      label: 'Добавить в очередь',
+      icon: 'queue',
+      action: () => {
+        if (player.enqueue(playlist.tracks)) toast(`В очередь: ${playlist.tracks.length}`, 'success');
+      }
+    },
+    {
+      key: 'duplicate',
+      label: 'Дублировать',
+      icon: 'copy',
+      action: async () => {
+        try {
+          const result = await api.duplicatePlaylist(playlist.id);
+          await refreshLibrary(true);
+          toast('Плейлист дублирован', 'success');
+          location.hash = `#/playlist/${result.playlist.id}`;
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      }
+    },
+    { key: 'merge', label: 'Объединить плейлисты…', icon: 'layers', action: () => openMergePlaylists() },
+    {
+      key: 'cover',
+      label: 'Обложка из первого трека',
+      icon: 'palette',
+      action: async () => {
+        const cover = ((playlist.tracks || [])[0] || {}).cover;
+        if (!cover) {
+          toast('В плейлисте нет треков с обложкой', 'info');
+          return;
+        }
+        try {
+          await api.updatePlaylist(playlist.id, { cover });
+          await refreshLibrary(true);
+          toast('Обложка обновлена', 'success');
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      }
+    },
+    {
+      key: 'clear',
+      label: 'Очистить плейлист',
+      icon: 'trash',
+      danger: true,
+      action: async () => {
+        if (!playlist.tracks.length) {
+          toast('Плейлист уже пуст', 'info');
+          return;
+        }
+        const ok = await confirmDialog({
+          title: 'Очистить плейлист?',
+          text: `Из «${playlist.name}» будут удалены все треки (${playlist.tracks.length}). Сами треки останутся в библиотеке.`,
+          confirm: 'Очистить'
+        });
+        if (!ok) return;
+        try {
+          await api.removeTracksFromPlaylist(playlist.id, playlist.tracks.map((track) => track.id));
+          await refreshLibrary(true);
+          toast('Плейлист очищен', 'success');
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      }
+    },
     { key: 'export', label: 'Экспорт в JSON', icon: 'download', action: () => exportPlaylists([playlist]) },
     { key: 'export-m3u', label: 'Экспорт в M3U8', icon: 'download', action: () => exportPlaylistsM3u([playlist]) },
+    { key: 'export-csv', label: 'Экспорт в CSV', icon: 'download', action: () => exportPlaylistsCsv([playlist]) },
     {
       key: 'rename',
       label: 'Переименовать',
@@ -675,14 +975,27 @@ function openMenuForPlaylist(playlist, x, y) {
       action: async () => {
         const ok = await confirmDialog({
           title: 'Удалить плейлист?',
-          text: `«${playlist.name}» будет удалён безвозвратно.`,
+          text: `«${playlist.name}» будет удалён. В течение нескольких секунд его можно вернуть.`,
           confirm: 'Удалить'
         });
         if (!ok) return;
+        const snapshot = { name: playlist.name, description: playlist.description, tracks: playlist.tracks };
         try {
           await api.deletePlaylist(playlist.id);
           await refreshLibrary(true);
-          toast('Плейлист удалён', 'success');
+          toast('Плейлист удалён', 'info', 9000, {
+            label: 'Вернуть',
+            onClick: async () => {
+              try {
+                const result = await api.importPlaylist(snapshot);
+                await refreshLibrary(true);
+                toast('Плейлист восстановлен', 'success');
+                location.hash = `#/playlist/${result.playlist.id}`;
+              } catch (err) {
+                toast(err.message, 'error');
+              }
+            }
+          });
           location.hash = '#/library?tab=playlists';
         } catch (err) {
           toast(err.message, 'error');
@@ -709,6 +1022,18 @@ export async function renderPlaylist(root, params = {}) {
   }
   const covers = playlistCovers(playlist);
   const total = totalDuration(playlist.tracks);
+  const view = { filter: '', sort: 'order', selectMode: false, selected: new Set() };
+  const visible = () => {
+    let list = playlist.tracks.map((track, index) => ({ track, index }));
+    const needle = view.filter.trim().toLowerCase();
+    if (needle) {
+      list = list.filter(({ track }) => `${track.title} ${track.artist} ${track.album || ''}`.toLowerCase().includes(needle));
+    }
+    if (view.sort === 'title') list = [...list].sort((a, b) => String(a.track.title).localeCompare(String(b.track.title), 'ru'));
+    if (view.sort === 'artist') list = [...list].sort((a, b) => String(a.track.artist).localeCompare(String(b.track.artist), 'ru'));
+    if (view.sort === 'duration') list = [...list].sort((a, b) => (Number(a.track.duration) || 0) - (Number(b.track.duration) || 0));
+    return list;
+  };
   root.innerHTML = `<div class="page-enter">
     <div class="playlist-hero">
       <div class="playlist-hero__art">${mosaic(covers)}</div>
@@ -726,22 +1051,46 @@ export async function renderPlaylist(root, params = {}) {
     <div class="playlist-actions">
       <button class="fab" data-playlist-play aria-label="Слушать">${icon('play')}</button>
       <button class="fab fab--ghost" data-playlist-shuffle aria-label="Перемешать">${icon('shuffle')}</button>
+      <button class="icon-btn" data-playlist-next title="Слушать следующим">${icon('queue')}</button>
+      <button class="icon-btn" data-playlist-queue title="Добавить в очередь">${icon('plus')}</button>
       <button class="icon-btn" data-playlist-edit title="Редактировать">${icon('edit')}</button>
       <button class="icon-btn" data-playlist-menu title="Ещё">${icon('more')}</button>
     </div>
-    ${
-      playlist.tracks.length
-        ? `<div class="tracklist-head"><span>#</span><span>Трек</span><span>Альбом</span><span>Сервис</span><span>Время</span><span></span></div>
-           <div class="tracklist" data-playlist-list>${playlist.tracks.map((t, i) => trackRow(t, i)).join('')}</div>`
-        : emptyState({
-            iconName: 'plus',
-            title: 'Плейлист пуст',
-            text: 'Найдите треки в поиске и добавьте их сюда через меню трека.',
-            actionLabel: 'Найти музыку',
-            actionAttr: 'data-go="#/search"'
-          })
-    }
+    ${playlist.tracks.length
+      ? `<div class="library-tools">
+          <label class="queue-filter">${icon('search')}<input data-track-filter placeholder="Найти трек" aria-label="Поиск в плейлисте" value="${esc(view.filter)}"></label>
+          <select class="queue-sort" data-track-sort aria-label="Сортировка треков">
+            <option value="order">По порядку</option>
+            <option value="title">Название</option>
+            <option value="artist">Исполнитель</option>
+            <option value="duration">Длительность</option>
+          </select>
+          <button class="btn btn--sm btn--ghost" data-select-mode>${icon('check')} <span>Выбрать</span></button>
+        </div>
+        <div class="bulk-bar" data-bulk-bar hidden>
+          <span data-bulk-count>Выбрано: 0</span>
+          <div class="row">
+            <button class="btn btn--sm" data-bulk-queue>${icon('plus')} В очередь</button>
+            <button class="btn btn--sm btn--accent" data-bulk-remove>${icon('trash')} Удалить</button>
+            <button class="btn btn--sm btn--ghost" data-bulk-cancel>Отмена</button>
+          </div>
+        </div>`
+      : ''}
+    <div data-playlist-tracks></div>
   </div>`;
+
+  const holder = root.querySelector('[data-playlist-tracks]');
+  const bulkBar = root.querySelector('[data-bulk-bar]');
+  const updateBulk = () => {
+    if (!bulkBar) return;
+    bulkBar.hidden = !view.selectMode;
+    const count = bulkBar.querySelector('[data-bulk-count]');
+    if (count) count.textContent = `Выбрано: ${view.selected.size}`;
+    bulkBar.querySelectorAll('button').forEach((button) => {
+      if (button.dataset.bulkCancel) return;
+      button.disabled = view.selected.size === 0;
+    });
+  };
 
   const removeTrack = async (track) => {
     try {
@@ -761,17 +1110,153 @@ export async function renderPlaylist(root, params = {}) {
     onRemove: playlist.tracks.length ? removeTrack : undefined
   };
 
-  if (playlist.tracks.length) {
-    bindTracks(root, playlist.tracks, ctx);
-    root.querySelector('[data-playlist-play]').addEventListener('click', () =>
-      playTracks(playlist.tracks, 0, ctx)
-    );
-    root.querySelector('[data-playlist-shuffle]').addEventListener('click', () =>
-      playTracks([...playlist.tracks].sort(() => Math.random() - 0.5), 0, ctx)
-    );
-  } else {
-    root.querySelector('[data-playlist-play]').addEventListener('click', () => {
-      toast('Добавьте треки в плейлист', 'info');
+  const paintTracks = () => {
+    const list = visible();
+    const tracks = list.map(({ track }) => track);
+    if (!playlist.tracks.length) {
+      holder.innerHTML = emptyState({
+        iconName: 'plus',
+        title: 'Плейлист пуст',
+        text: 'Найдите треки в поиске и добавьте их сюда через меню трека.',
+        actionLabel: 'Найти музыку',
+        actionAttr: 'data-go="#/search"'
+      });
+      return;
+    }
+    if (!tracks.length) {
+      holder.innerHTML = emptyState({ iconName: 'search', title: 'Ничего не найдено', text: 'Сбросьте фильтр или выберите другой порядок.' });
+      return;
+    }
+    holder.innerHTML = `<div class="tracklist-head"><span>#</span><span>Трек</span><span>Альбом</span><span>Сервис</span><span>Время</span><span></span></div>
+      <div class="tracklist">${tracks.map((track, index) => trackRow(track, index, { selectable: view.selectMode })).join('')}</div>`;
+    bindTracks(holder, tracks, ctx);
+    if (view.sort === 'order' && !view.filter.trim()) {
+      holder.querySelectorAll('.track[data-row]').forEach((row) => {
+        row.addEventListener('dragover', (event) => {
+          const types = event.dataTransfer ? [...event.dataTransfer.types] : [];
+          if (!types.includes('application/x-volna-track')) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          row.classList.add('drag-over');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+        row.addEventListener('drop', async (event) => {
+          const raw = event.dataTransfer && event.dataTransfer.getData('application/x-volna-track');
+          if (!raw) return;
+          event.preventDefault();
+          event.stopPropagation();
+          row.classList.remove('drag-over');
+          const to = Number(row.dataset.row);
+          let dragged;
+          try {
+            dragged = JSON.parse(raw);
+          } catch {
+            return;
+          }
+          const from = playlist.tracks.findIndex((track) => track.id === dragged.id);
+          if (from < 0 || from === to) return;
+          try {
+            await api.reorderPlaylist(playlist.id, from, to);
+            await refreshLibrary(true);
+            toast('Порядок треков обновлён', 'success');
+            renderPlaylist(root, params);
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    }
+    if (view.selectMode) {
+      holder.querySelectorAll('[data-select]').forEach((box, index) => {
+        const track = tracks[index];
+        box.checked = view.selected.has(track.id);
+        box.addEventListener('click', (event) => event.stopPropagation());
+        box.addEventListener('change', () => {
+          if (box.checked) view.selected.add(track.id);
+          else view.selected.delete(track.id);
+          updateBulk();
+        });
+      });
+    }
+  };
+  paintTracks();
+
+  root.querySelector('[data-playlist-play]').addEventListener('click', () => {
+    const tracks = visible().map(({ track }) => track);
+    if (tracks.length) playTracks(tracks, 0, ctx);
+    else toast('Добавьте треки в плейлист', 'info');
+  });
+  root.querySelector('[data-playlist-shuffle]').addEventListener('click', () => {
+    const tracks = visible().map(({ track }) => track);
+    if (!tracks.length) return toast('Добавьте треки в плейлист', 'info');
+    playTracks([...tracks].sort(() => Math.random() - 0.5), 0, ctx);
+  });
+  root.querySelector('[data-playlist-next]').addEventListener('click', () => {
+    const first = visible()[0];
+    if (first) player.addNext(first.track);
+  });
+  root.querySelector('[data-playlist-queue]').addEventListener('click', () => {
+    const tracks = visible().map(({ track }) => track);
+    if (player.enqueue(tracks)) toast(`В очередь: ${tracks.length}`, 'success');
+  });
+
+  const filter = root.querySelector('[data-track-filter]');
+  if (filter) {
+    filter.addEventListener('input', () => {
+      view.filter = filter.value;
+      paintTracks();
+    });
+  }
+  const sort = root.querySelector('[data-track-sort]');
+  if (sort) {
+    sort.addEventListener('change', () => {
+      view.sort = sort.value;
+      paintTracks();
+    });
+  }
+  const selectMode = root.querySelector('[data-select-mode]');
+  if (selectMode) {
+    selectMode.addEventListener('click', () => {
+      view.selectMode = !view.selectMode;
+      if (!view.selectMode) view.selected.clear();
+      selectMode.classList.toggle('is-on', view.selectMode);
+      const label = selectMode.querySelector('span');
+      if (label) label.textContent = view.selectMode ? 'Отменить выбор' : 'Выбрать';
+      paintTracks();
+      updateBulk();
+    });
+  }
+  if (bulkBar) {
+    updateBulk();
+    bulkBar.querySelector('[data-bulk-queue]').addEventListener('click', () => {
+      const tracks = playlist.tracks.filter((track) => view.selected.has(track.id));
+      if (player.enqueue(tracks)) toast(`В очередь: ${tracks.length}`, 'success');
+      view.selected.clear();
+      paintTracks();
+      updateBulk();
+    });
+    bulkBar.querySelector('[data-bulk-remove]').addEventListener('click', async () => {
+      const ids = [...view.selected];
+      if (!ids.length) return;
+      const ok = await confirmDialog({
+        title: 'Удалить треки из плейлиста?',
+        text: `Будет удалено: ${ids.length}. Треки из вашей библиотеки не пропадут.`,
+        confirm: 'Удалить'
+      });
+      if (!ok) return;
+      try {
+        await api.removeTracksFromPlaylist(playlist.id, ids);
+        await refreshLibrary(true);
+        toast(`Удалено: ${ids.length}`, 'success');
+        renderPlaylist(root, params);
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+    bulkBar.querySelector('[data-bulk-cancel]').addEventListener('click', () => {
+      view.selectMode = false;
+      view.selected.clear();
+      renderPlaylist(root, params);
     });
   }
 
@@ -806,8 +1291,13 @@ export async function renderPlaylist(root, params = {}) {
   });
 }
 
+const likedView = { sort: 'added' };
+
 export function renderLiked(root) {
-  const likes = state.library.likes;
+  let likes = state.library.likes;
+  if (likedView.sort === 'title') likes = [...likes].sort((a, b) => String(a.title).localeCompare(String(b.title), 'ru'));
+  else if (likedView.sort === 'artist') likes = [...likes].sort((a, b) => String(a.artist).localeCompare(String(b.artist), 'ru'));
+  else if (likedView.sort === 'duration') likes = [...likes].sort((a, b) => (Number(a.duration) || 0) - (Number(b.duration) || 0));
   const covers = [...new Set(likes.map((t) => api.cover(t, 250)).filter(Boolean))];
   root.innerHTML = `<div class="page-enter">
     <div class="playlist-hero">
@@ -824,6 +1314,16 @@ export function renderLiked(root) {
         ? `<div class="playlist-actions">
             <button class="fab" data-liked-play>${icon('play')}</button>
             <button class="fab fab--ghost" data-liked-shuffle>${icon('shuffle')}</button>
+          </div>
+          <div class="library-tools">
+            <label class="queue-filter">${icon('search')}<input data-likes-filter placeholder="Найти в любимых" aria-label="Поиск в любимых"></label>
+            <select class="queue-sort" data-likes-sort aria-label="Сортировка любимых">
+              <option value="added" ${likedView.sort === 'added' ? 'selected' : ''}>Недавно добавленные</option>
+              <option value="title" ${likedView.sort === 'title' ? 'selected' : ''}>Название</option>
+              <option value="artist" ${likedView.sort === 'artist' ? 'selected' : ''}>Исполнитель</option>
+              <option value="duration" ${likedView.sort === 'duration' ? 'selected' : ''}>Длительность</option>
+            </select>
+            <button class="btn btn--sm btn--ghost" data-likes-export>${icon('download')} CSV</button>
           </div>
           <div class="tracklist-head"><span>#</span><span>Трек</span><span>Альбом</span><span>Сервис</span><span>Время</span><span></span></div>
           <div class="tracklist">${likes.map((t, i) => trackRow(t, i)).join('')}</div>`
@@ -844,6 +1344,22 @@ export function renderLiked(root) {
   root.querySelector('[data-liked-shuffle]').addEventListener('click', () =>
     playTracks([...likes].sort(() => Math.random() - 0.5), 0, { title: 'Любимые треки', type: 'liked' })
   );
+  const sort = root.querySelector('[data-likes-sort]');
+  sort.addEventListener('change', () => {
+    likedView.sort = sort.value;
+    renderLiked(root);
+  });
+  const exportButton = root.querySelector('[data-likes-export]');
+  if (exportButton) {
+    exportButton.addEventListener('click', () => exportPlaylistsCsv([{ name: 'Любимые треки', tracks: likes }]));
+  }
+  const filter = root.querySelector('[data-likes-filter]');
+  filter.addEventListener('input', () => {
+    const needle = filter.value.trim().toLowerCase();
+    root.querySelectorAll('.track[data-row]').forEach((row) => {
+      row.hidden = Boolean(needle) && !row.textContent.toLowerCase().includes(needle);
+    });
+  });
 }
 
 export function renderUploads(root) {
@@ -855,7 +1371,7 @@ export function renderUploads(root) {
         <div class="playlist-hero__kicker">Локальная музыка</div>
         <h1 class="playlist-hero__name">Загрузки</h1>
         <div class="playlist-hero__desc">Файлы, которые играют прямо с вашего компьютера</div>
-        <div class="playlist-hero__stats"><span>${uploads.length} ${plural(uploads.length, 'файл', 'файла', 'файлов')}</span></div>
+        <div class="playlist-hero__stats"><span>${uploads.length} ${plural(uploads.length, 'файл', 'файла', 'файлов')}</span>${totalDuration(uploads) ? `<span>${fmtLongTime(totalDuration(uploads))}</span>` : ''}</div>
       </div>
     </div>
     <div class="playlist-actions">

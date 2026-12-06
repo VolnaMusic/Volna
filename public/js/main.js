@@ -6,6 +6,7 @@ import {
   on,
   refreshLibrary,
   state,
+  themeList,
   openAddToPlaylist
 } from './state.js';
 import { player } from './player.js';
@@ -24,6 +25,7 @@ import { renderAuth } from './views-auth.js';
 import { openFilePicker, uploadFiles } from './upload.js';
 import { initCommandPalette, openCommandPalette, toggleCommandPalette } from './command-palette.js';
 import { openShortcutHelp } from './shortcuts.js';
+import { initNotifications } from './notifications.js';
 
 let initialized = false;
 let routeToken = 0;
@@ -139,6 +141,7 @@ async function enterApp(me) {
   if (!initialized) {
     initialized = true;
     initPlayerUI();
+    player.restoreSession();
     initCommandPalette();
     renderSidebar();
     initGlobalEvents();
@@ -160,6 +163,7 @@ async function enterApp(me) {
   await refreshLibrary(true);
   await loadProviders();
   renderSidebar();
+  initNotifications();
   await renderRoute();
   if (!location.hash) history.replaceState(null, '', '#/home');
 }
@@ -175,9 +179,14 @@ function renderSidebar() {
     ? `<a class="nav-item" href="#/moderation" data-nav="moderation">${icon('shieldCheck')}<span>Панель владельца</span><span class="nav-spark">PRO</span></a>`
     : '';
   host.innerHTML = `
-    <a class="sidebar__brand" href="#/home" style="text-decoration:none">
-      <span class="brand-mark"></span><span>volna.</span>
-    </a>
+    <div class="sidebar__top">
+      <a class="sidebar__brand" href="#/home" style="text-decoration:none">
+        <span class="brand-mark"></span><span>volna.</span>
+      </a>
+      <button class="sidebar__bell" data-notifications title="Уведомления" aria-label="Уведомления" aria-expanded="false">
+        ${icon('bell')}<span class="notif-dot" data-notif-dot hidden></span>
+      </button>
+    </div>
     <button class="sidebar__search" data-command-open title="Поиск и команды (Ctrl+K)">
       ${icon('search')}<span>Поиск и команды</span><kbd>Ctrl K</kbd>
     </button>
@@ -233,6 +242,31 @@ function renderSidebar() {
   host.querySelector('[data-user-card]').addEventListener('click', () => {
     location.hash = '#/profile';
   });
+  host.querySelectorAll('[data-nav^="playlist-"]').forEach((link) => {
+    link.addEventListener('dragover', (event) => {
+      const types = event.dataTransfer ? [...event.dataTransfer.types] : [];
+      if (!types.includes('application/x-volna-track')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      link.classList.add('is-drop');
+    });
+    link.addEventListener('dragleave', () => link.classList.remove('is-drop'));
+    link.addEventListener('drop', async (event) => {
+      const raw = event.dataTransfer && event.dataTransfer.getData('application/x-volna-track');
+      if (!raw) return;
+      event.preventDefault();
+      link.classList.remove('is-drop');
+      try {
+        const track = JSON.parse(raw);
+        const id = link.dataset.nav.replace('playlist-', '');
+        await api.addTrackToPlaylist(id, track);
+        await refreshLibrary(true);
+        toast(`«${track.title}» добавлен в плейлист`, 'success');
+      } catch (err) {
+        toast(err.message || 'Не удалось добавить трек в плейлист', 'error');
+      }
+    });
+  });
   updateNav();
 }
 
@@ -266,15 +300,23 @@ function parseHash() {
   return { name: parts[0] || 'home', parts, params };
 }
 
+const scrollMemory = new Map();
+let lastRouteKey = '';
+
 async function renderRoute() {
   if (!initialized) return;
   const route = parseHash();
+  const routeKey = location.hash || '#/home';
   const token = ++routeToken;
   updateNav();
   closeOverlays();
   const page = document.getElementById('page');
   const main = document.getElementById('main');
-  if (main) main.scrollTop = 0;
+  if (main && lastRouteKey && lastRouteKey !== routeKey) {
+    scrollMemory.set(lastRouteKey, main.scrollTop);
+    if (scrollMemory.size > 120) scrollMemory.delete(scrollMemory.keys().next().value);
+  }
+  lastRouteKey = routeKey;
 
   try {
     if (route.name === 'profile') await renderProfile(page);
@@ -296,6 +338,7 @@ async function renderRoute() {
       history.replaceState(null, '', '#/home');
       await renderHome(page);
     }
+    if (main) main.scrollTop = scrollMemory.get(routeKey) || 0;
   } catch (err) {
     if (routeToken !== token) return;
     page.innerHTML = `<div class="empty" style="margin-top:50px">${icon('info')}<h3>Что-то пошло не так</h3><p>${escapeHtml(err.message || '')}</p><button class="btn" data-reload>Обновить</button></div>`;
@@ -314,8 +357,16 @@ function applyChatUnread(detail) {
   const current = (location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0];
   if (lastChatUnread !== null && total > lastChatUnread && current !== 'chat') {
     const latest = (detail.users || []).find((user) => Number(user.unread) > 0);
-    const name = latest ? latest.name || latest.login : 'кто-то из пользователей';
-    toast(`Новое сообщение от ${name}`, 'info');
+    let muted = new Set();
+    try {
+      muted = new Set(JSON.parse(localStorage.getItem('volna.chatMuted') || '[]').map(String));
+    } catch {
+      muted = new Set();
+    }
+    if (!latest || !muted.has(String(latest.id))) {
+      const name = latest ? latest.name || latest.login : 'кто-то из пользователей';
+      toast(`Новое сообщение от ${name}`, 'info');
+    }
   }
   lastChatUnread = total;
 }
@@ -378,6 +429,16 @@ function initGlobalEvents() {
     });
   });
   document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-skip-content]')) {
+      event.preventDefault();
+      const page = document.getElementById('page');
+      if (page) {
+        page.setAttribute('tabindex', '-1');
+        page.focus({ preventScroll: true });
+        page.scrollIntoView({ block: 'start' });
+      }
+      return;
+    }
     if (event.target.closest('[data-command-open]')) {
       event.preventDefault();
       openCommandPalette();
@@ -389,7 +450,24 @@ function initGlobalEvents() {
     if (go) location.hash = go.dataset.go;
     if (event.target.closest('[data-reload-app]')) location.reload();
   });
-  window.addEventListener('resize', () => {});
+  initConnectivity();
+}
+
+function initConnectivity() {
+  let banner = document.getElementById('offlineBanner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'offlineBanner';
+    banner.className = 'offline-banner';
+    banner.innerHTML = `${icon('wifi')}<span>Нет интернета — поиск и стриминг могут не работать</span>`;
+    document.body.append(banner);
+  }
+  const update = () => {
+    banner.hidden = navigator.onLine;
+  };
+  window.addEventListener('online', update);
+  window.addEventListener('offline', update);
+  update();
 }
 
 function showDropOverlay(show) {
@@ -424,6 +502,35 @@ function handleKeys(event) {
   }
   if (document.querySelector('.modal-backdrop')) return;
   if (document.getElementById('auth') && !document.getElementById('auth').hidden) return;
+  if (event.altKey && event.key === 'ArrowLeft') {
+    event.preventDefault();
+    history.back();
+    return;
+  }
+  if (event.altKey && event.key === 'ArrowRight') {
+    event.preventDefault();
+    history.forward();
+    return;
+  }
+  if (event.altKey && /^[1-9]$/.test(event.key)) {
+    const routes = ['#/home', '#/wave', '#/smart', '#/search', '#/feed', '#/chat', '#/library', '#/liked', '#/settings'];
+    const route = routes[Number(event.key) - 1];
+    if (route) {
+      event.preventDefault();
+      location.hash = route;
+      return;
+    }
+  }
+  if (event.key === 'F1') {
+    event.preventDefault();
+    openShortcutHelp();
+    return;
+  }
+  if (commandModifier && event.key === ',') {
+    event.preventDefault();
+    location.hash = '#/settings';
+    return;
+  }
   if (event.key === '?' || (event.key === '/' && event.shiftKey)) {
     event.preventDefault();
     openShortcutHelp();
@@ -444,30 +551,52 @@ function handleKeys(event) {
     player.prev();
     return;
   }
+  if (event.key === '[') {
+    event.preventDefault();
+    player.setLoopPoint('a');
+    return;
+  }
+  if (event.key === ']') {
+    event.preventDefault();
+    player.setLoopPoint('b');
+    return;
+  }
+  if (event.key === '\\') {
+    event.preventDefault();
+    player.clearLoop();
+    return;
+  }
+  if (/^[0-9]$/.test(event.key) && player.current) {
+    event.preventDefault();
+    player.seekRatio(Number(event.key) / 10);
+    return;
+  }
   const key = event.key.toLowerCase();
   if (event.code === 'Space') {
     event.preventDefault();
     player.toggle();
     return;
   }
+  const seekStep = Number(state.settings.seekStep) || 5;
+  const volumeStep = Number(state.settings.volumeStep) || 0.05;
   if (event.key === 'ArrowRight') {
     event.preventDefault();
-    player.seekBy(event.shiftKey ? 30 : 5);
+    player.seekBy(event.shiftKey ? seekStep * 6 : seekStep);
     return;
   }
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
-    player.seekBy(event.shiftKey ? -30 : -5);
+    player.seekBy(event.shiftKey ? -seekStep * 6 : -seekStep);
     return;
   }
   if (event.key === 'ArrowUp') {
     event.preventDefault();
-    player.setVolume(player.audio.volume + 0.05);
+    player.setVolume(player.audio.volume + volumeStep);
     return;
   }
   if (event.key === 'ArrowDown') {
     event.preventDefault();
-    player.setVolume(player.audio.volume - 0.05);
+    player.setVolume(player.audio.volume - volumeStep);
     return;
   }
   if (key === 'l' && player.current) {
@@ -481,6 +610,15 @@ function handleKeys(event) {
     toast(`Повтор: ${labels[player.repeat] || player.repeat}`, 'info', 1400);
   }
   if (key === 'q') toggleQueue();
+  if (key === 't' && !commandModifier) {
+    const ids = Object.keys(themeList());
+    const step = event.shiftKey ? -1 : 1;
+    const next = ids[(ids.indexOf(state.settings.theme) + step + ids.length) % ids.length];
+    applySettings({ ...state.settings, theme: next });
+    if (state.user) api.updateSettings({ theme: next }).catch(() => {});
+    toast(`Тема: ${next}`, 'info', 1200);
+    return;
+  }
   if ((key === 'n' || key === 'f') && player.current) openNowPlaying();
   if (key === 's') {
     const order = ['slowed', 'normal', 'sped'];

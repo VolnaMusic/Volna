@@ -10,7 +10,7 @@ const config = loadConfig();
 const app = createApp({ dataDir: path.join(__dirname, '..', 'data'), config });
 const port = Number(process.env.PORT) || config.port || 45871;
 
-app.listen(port, listenHost(config), () => {
+const server = app.listen(port, listenHost(config), () => {
   console.log('');
   console.log('  Volna запущена:  http://127.0.0.1:' + port);
   console.log('  Данные:          ' + path.join(__dirname, '..', 'data'));
@@ -28,3 +28,20 @@ app.listen(port, listenHost(config), () => {
   }
   console.log('');
 });
+
+// Аккуратно сохраняем зашифрованные базы перед выходом.
+let stopping = false;
+function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  try {
+    if (app.locals.store) app.locals.store.flush();
+    if (app.locals.socialStore) app.locals.socialStore.flush();
+  } catch (err) {
+    console.error('[shutdown]', err.message);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1500);
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

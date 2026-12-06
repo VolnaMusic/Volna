@@ -12,7 +12,8 @@ export const EQ_PRESETS = {
   flat: { label: 'Ровный', short: 'Flat', low: 0, mid: 0, high: 0, lowFreq: 120, midFreq: 1800, highFreq: 8000, q: 0.9 },
   bass: { label: 'Басы', short: 'Bass', low: 6.5, mid: -1.5, high: 0.5, lowFreq: 110, midFreq: 320, highFreq: 9000, q: 0.8 },
   vocal: { label: 'Вокал', short: 'Vocal', low: -2, mid: 4.5, high: 2, lowFreq: 140, midFreq: 2600, highFreq: 7000, q: 1.1 },
-  night: { label: 'Ночной', short: 'Night', low: -4, mid: -1, high: -5, lowFreq: 120, midFreq: 1000, highFreq: 8000, q: 0.7 }
+  night: { label: 'Ночной', short: 'Night', low: -4, mid: -1, high: -5, lowFreq: 120, midFreq: 1000, highFreq: 8000, q: 0.7 },
+  custom: { label: 'Своя', short: 'Custom', low: 0, mid: 0, high: 0, lowFreq: 120, midFreq: 1800, highFreq: 8000, q: 0.9 }
 };
 
 export class Player extends EventTarget {
@@ -46,6 +47,16 @@ export class Player extends EventTarget {
     const settingsEq = state && state.settings && state.settings.eqPreset;
     const storedEq = (settingsEq && EQ_PRESETS[settingsEq] ? settingsEq : null) || localStorage.getItem('volna.eqPreset');
     this.eqPreset = EQ_PRESETS[storedEq] ? storedEq : 'flat';
+    this.eqGains = null;
+    try {
+      const savedGains = JSON.parse(localStorage.getItem('volna.eqGains') || 'null');
+      if (savedGains && ['low', 'mid', 'high'].every((key) => Number.isFinite(Number(savedGains[key])))) {
+        this.eqGains = { low: Number(savedGains.low), mid: Number(savedGains.mid), high: Number(savedGains.high) };
+      }
+    } catch {
+      this.eqGains = null;
+    }
+    if (this.eqPreset === 'custom' && !this.eqGains) this.eqPreset = 'flat';
     const settingsReverb = state && state.settings && typeof state.settings.reverb === 'boolean' ? state.settings.reverb : null;
     this.reverb = settingsReverb == null ? localStorage.getItem('volna.reverb') === 'true' : settingsReverb;
     this.midNode = null;
@@ -58,7 +69,21 @@ export class Player extends EventTarget {
     this.sleepTimer = null;
     this.sleepEndsAt = 0;
     this.sleepMode = '';
+    this.sleepTracksLeft = 0;
+    this.loopA = null;
+    this.loopB = null;
+    this.mono = localStorage.getItem('volna.mono') === 'true';
+    this.monoNode = null;
+    this.reverbAmount = clamp(localStorage.getItem('volna.reverbAmount') ?? 0.24, 0, 0.6);
+    const settingsAutoplay = state && state.settings ? state.settings.autoplayRadio : null;
+    this.autoplayRadio = settingsAutoplay == null ? localStorage.getItem('volna.autoplayRadio') === 'true' : Boolean(settingsAutoplay);
+    this._radioBusy = false;
+    this._positionAt = 0;
+    this._pendingResume = 0;
+    this._persistTimer = 0;
+    this._restored = false;
     this._bind();
+    window.addEventListener('beforeunload', () => this._persistQueue());
     on('library', () => this._restoreLocalHistory());
     if (this.preset === 'custom') {
       this.rate = clamp(Number(localStorage.getItem('volna.rate')) || 1, 0.5, 2);
@@ -82,11 +107,13 @@ export class Player extends EventTarget {
       this.dispatchEvent(new CustomEvent('state'));
     });
     this.audio.addEventListener('timeupdate', () => {
+      this._handleTimeUpdate();
       this.dispatchEvent(new CustomEvent('time'));
     });
     this.audio.addEventListener('loadedmetadata', () => {
       this.duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
       this.applyRate();
+      this._applyPendingResume();
       this.dispatchEvent(new CustomEvent('loaded'));
       this.dispatchEvent(new CustomEvent('time'));
     });
@@ -101,7 +128,10 @@ export class Player extends EventTarget {
       if (!this.current) return;
       this.loading = false;
       this.dispatchEvent(new CustomEvent('state'));
-      toast('Не удалось воспроизвести трек — попробуйте следующий', 'error');
+      toast('Не удалось воспроизвести трек', 'error', 5000, {
+        label: 'Следующий',
+        onClick: () => this.next()
+      });
     });
     this.audio.addEventListener('waiting', () => {
       this.loading = true;
@@ -111,6 +141,213 @@ export class Player extends EventTarget {
       this.loading = false;
       this.dispatchEvent(new CustomEvent('state'));
     });
+  }
+
+  /* ------------------------- Resume, A-B loop, radio ------------------------- */
+
+  _handleTimeUpdate() {
+    const audio = this.audio;
+    if (this.loopA != null && this.loopB != null && this.loopB > this.loopA && audio.currentTime >= this.loopB) {
+      try {
+        audio.currentTime = this.loopA;
+      } catch {
+        // поток может не разрешать перемотку
+      }
+    }
+    const track = this.current;
+    if (track && track.id && !audio.paused && audio.currentTime > 5 && Date.now() - this._positionAt > 4000) {
+      this._positionAt = Date.now();
+      this._rememberPosition(track, audio.currentTime);
+    }
+  }
+
+  _applyPendingResume() {
+    const resume = Number(this._pendingResume) || 0;
+    this._pendingResume = 0;
+    if (!resume) return;
+    try {
+      this.audio.currentTime = resume;
+      toast(`Продолжаю с ${Math.floor(resume / 60)}:${String(Math.floor(resume % 60)).padStart(2, '0')}`, 'info', 2200);
+    } catch {
+      // некоторые потоки не поддерживают перемотку
+    }
+  }
+
+  _positions() {
+    try {
+      const map = JSON.parse(localStorage.getItem('volna.positions') || '{}');
+      return map && typeof map === 'object' ? map : {};
+    } catch {
+      return {};
+    }
+  }
+
+  _rememberPosition(track, position) {
+    try {
+      const map = this._positions();
+      map[track.id] = { pos: Math.round(position), duration: Math.round(Number(track.duration) || 0), at: Date.now() };
+      const keys = Object.keys(map);
+      if (keys.length > 300) {
+        keys
+          .sort((a, b) => (Number(map[a].at) || 0) - (Number(map[b].at) || 0))
+          .slice(0, keys.length - 300)
+          .forEach((key) => delete map[key]);
+      }
+      localStorage.setItem('volna.positions', JSON.stringify(map));
+    } catch {
+      // localStorage может быть недоступен
+    }
+  }
+
+  _resumePosition(track) {
+    if (!track || !track.id) return 0;
+    const entry = this._positions()[track.id];
+    if (!entry || Date.now() - (Number(entry.at) || 0) > 14 * 24 * 3600 * 1000) return 0;
+    const pos = Number(entry.pos) || 0;
+    const duration = Number(track.duration) || Number(entry.duration) || 0;
+    if (pos < 30) return 0;
+    if (duration && pos > duration - 20) return 0;
+    return pos;
+  }
+
+  resumePositionFor(track) {
+    return this._resumePosition(track);
+  }
+
+  forgetPosition(track) {
+    if (!track || !track.id) return;
+    try {
+      const map = this._positions();
+      delete map[track.id];
+      localStorage.setItem('volna.positions', JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }
+
+  setLoopPoint(which) {
+    const at = Number(this.audio.currentTime) || 0;
+    if (which === 'a') {
+      this.loopA = at;
+      if (this.loopB != null && this.loopB <= this.loopA + 0.5) this.loopB = null;
+      toast(`Точка A: ${formatSeconds(at)}`, 'info', 1800);
+    } else {
+      if (this.loopA == null) {
+        toast('Сначала отметьте точку A клавишей [', 'info', 2200);
+        return;
+      }
+      if (at <= this.loopA + 1) {
+        toast('Точка B должна быть позже точки A', 'info', 2200);
+        return;
+      }
+      this.loopB = at;
+      toast(`Повтор фрагмента ${formatSeconds(this.loopA)} – ${formatSeconds(at)}`, 'success', 2200);
+    }
+    this.dispatchEvent(new CustomEvent('loop'));
+  }
+
+  clearLoop() {
+    if (this.loopA == null && this.loopB == null) return;
+    this.loopA = null;
+    this.loopB = null;
+    this.dispatchEvent(new CustomEvent('loop'));
+    toast('Повтор фрагмента выключен', 'info', 1800);
+  }
+
+  setAutoplayRadio(enabled, persist = true) {
+    this.autoplayRadio = Boolean(enabled);
+    if (persist) {
+      localStorage.setItem('volna.autoplayRadio', String(this.autoplayRadio));
+      this._syncSetting('autoplayRadio', this.autoplayRadio);
+    }
+    this.dispatchEvent(new CustomEvent('mode'));
+  }
+
+  async _extendWithRadio() {
+    if (this._radioBusy || !this.current) return false;
+    this._radioBusy = true;
+    try {
+      const data = await api.radio(this.current);
+      const known = new Set(this.queue.map((track) => track.id));
+      const tracks = ((data && data.tracks) || []).filter((track) => track && api.streamUrl(track) && !known.has(track.id));
+      if (!tracks.length) return false;
+      this.queue.push(...tracks.slice(0, 20));
+      this._buildOrder();
+      this.orderPos = Math.max(0, this.order.indexOf(this.index));
+      this.next(true);
+      this.dispatchEvent(new CustomEvent('queue'));
+      toast('Радио продолжает очередь', 'info', 2200);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this._radioBusy = false;
+    }
+  }
+
+  /* ------------------------- Queue persistence ------------------------- */
+
+  _schedulePersist() {
+    clearTimeout(this._persistTimer);
+    this._persistTimer = setTimeout(() => this._persistQueue(), 400);
+  }
+
+  _persistQueue() {
+    try {
+      if (!this.queue.length) {
+        localStorage.removeItem('volna.queue');
+        return;
+      }
+      localStorage.setItem(
+        'volna.queue',
+        JSON.stringify({
+          at: Date.now(),
+          index: this.index,
+          context: this.context || {},
+          tracks: this.queue.slice(0, 120)
+        })
+      );
+    } catch {
+      // очередь не поместилась в localStorage — не критично
+    }
+  }
+
+  restoreSession() {
+    if (this._restored) return false;
+    this._restored = true;
+    if (this.current) return false;
+    try {
+      const saved = JSON.parse(localStorage.getItem('volna.queue') || 'null');
+      if (!saved || !Array.isArray(saved.tracks) || !saved.tracks.length) return false;
+      if (Date.now() - (Number(saved.at) || 0) > 7 * 24 * 3600 * 1000) return false;
+      const tracks = saved.tracks.filter((track) => track && track.id && api.streamUrl(track));
+      if (!tracks.length) return false;
+      this.queue = tracks;
+      this.index = Math.max(0, Math.min(tracks.length - 1, Number(saved.index) || 0));
+      this.context = saved.context && typeof saved.context === 'object' ? saved.context : { title: 'Прошлая сессия', type: 'restore' };
+      this._buildOrder();
+      this.load(false);
+      this.dispatchEvent(new CustomEvent('queue'));
+      toast('Продолжаю прошлую очередь', 'info', 2000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  restoreQueue(tracks, index = 0, context = {}) {
+    if (!Array.isArray(tracks) || !tracks.length) return false;
+    const queue = tracks.filter((track) => track && api.streamUrl(track));
+    if (!queue.length) return false;
+    this.queue = queue;
+    this.context = context || {};
+    this.index = Math.max(0, Math.min(queue.length - 1, Number(index) || 0));
+    this._buildOrder();
+    this.orderPos = Math.max(0, this.order.indexOf(this.index));
+    this.load(false);
+    this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
+    return true;
   }
 
   // One local history entry per loaded track; the matching server entry is sent
@@ -183,6 +420,7 @@ export class Player extends EventTarget {
     this._buildOrder();
     this.load(true);
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
     return true;
   }
 
@@ -210,11 +448,17 @@ export class Player extends EventTarget {
   async load(autoplay = true) {
     const track = this.current;
     if (!track) return;
+    if (this.loopA != null || this.loopB != null) {
+      this.loopA = null;
+      this.loopB = null;
+      this.dispatchEvent(new CustomEvent('loop'));
+    }
     const token = ++this.playToken;
     this.loading = true;
     this.reported = false;
     this._historyKey = '';
     this.duration = Number(track.duration) || 0;
+    this._pendingResume = this._resumePosition(track);
     const stream = api.streamUrl(track);
     if (!stream) {
       this.loading = false;
@@ -278,6 +522,7 @@ export class Player extends EventTarget {
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       if (token !== this.playToken) return;
       this.audio.currentTime = 0;
+      this._applyPendingResume();
       if (autoplay) {
         this.audio.play().catch(() => {
           if (token !== this.playToken) return;
@@ -361,6 +606,7 @@ export class Player extends EventTarget {
     this.index = this.order[pos];
     this.load(true);
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
   }
 
   prev() {
@@ -375,6 +621,7 @@ export class Player extends EventTarget {
     this.index = this.order[pos];
     this.load(true);
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
   }
 
   jumpTo(index) {
@@ -384,6 +631,7 @@ export class Player extends EventTarget {
     if (this.orderPos < 0) this.orderPos = 0;
     this.load(true);
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
   }
 
   jumpToId(trackId) {
@@ -404,7 +652,61 @@ export class Player extends EventTarget {
     }
     this._buildOrder();
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
     return true;
+  }
+
+  removeQueueItem(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.queue.length) return false;
+    if (this.queue.length === 1) {
+      this.clearQueue();
+      return true;
+    }
+    const current = this.current;
+    this.queue.splice(index, 1);
+    let nextIndex = this.index;
+    if (index < this.index) nextIndex -= 1;
+    if (current) {
+      const found = this.queue.findIndex((track) => track === current || track.id === current.id);
+      nextIndex = found >= 0 ? found : Math.min(nextIndex, this.queue.length - 1);
+    }
+    this.index = Math.max(0, Math.min(this.queue.length - 1, nextIndex));
+    this._buildOrder();
+    this.orderPos = Math.max(0, this.order.indexOf(this.index));
+    this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
+    return true;
+  }
+
+  dedupeQueue() {
+    const seen = new Set();
+    const current = this.current;
+    const next = this.queue.filter((track) => {
+      if (!track || !track.id || seen.has(track.id)) return false;
+      seen.add(track.id);
+      return true;
+    });
+    const removed = this.queue.length - next.length;
+    if (removed < 1) return 0;
+    this.queue = next;
+    this.index = current ? Math.max(0, this.queue.findIndex((track) => track.id === current.id)) : 0;
+    this._buildOrder();
+    this.orderPos = Math.max(0, this.order.indexOf(this.index));
+    this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
+    return removed;
+  }
+
+  clearPlayed() {
+    if (this.index <= 0) return 0;
+    const removed = this.index;
+    this.queue = this.queue.slice(this.index);
+    this.index = 0;
+    this._buildOrder();
+    this.orderPos = 0;
+    this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
+    return removed;
   }
 
   get sleepActive() {
@@ -414,6 +716,9 @@ export class Player extends EventTarget {
   get sleepLabel() {
     if (!this.sleepActive) return '';
     if (this.sleepMode === 'track') return 'после трека';
+    if (this.sleepMode === 'tracks') {
+      return `через ${this.sleepTracksLeft} ${this.sleepTracksLeft === 1 ? 'трек' : this.sleepTracksLeft < 5 ? 'трека' : 'треков'}`;
+    }
     const minutes = Math.max(0, Math.ceil((this.sleepEndsAt - Date.now()) / 60000));
     return `${minutes} мин`;
   }
@@ -422,6 +727,10 @@ export class Player extends EventTarget {
     this.clearSleepTimer(false);
     if (value === 'track') {
       this.sleepMode = 'track';
+    } else if (String(value).startsWith('tracks:')) {
+      const count = Math.max(1, Math.min(50, Number(String(value).slice(7)) || 1));
+      this.sleepMode = 'tracks';
+      this.sleepTracksLeft = count;
     } else {
       const minutes = Number(value);
       if (!Number.isFinite(minutes) || minutes <= 0) return false;
@@ -445,15 +754,45 @@ export class Player extends EventTarget {
     this.sleepTimer = null;
     this.sleepEndsAt = 0;
     this.sleepMode = '';
-    this.pause();
+    this.sleepTracksLeft = 0;
+    this._fadeOutPause();
     this.dispatchEvent(new CustomEvent('sleep'));
     toast('Таймер сна: воспроизведение остановлено', 'info', 4000);
   }
 
+  _fadeOutPause(seconds = 4) {
+    if (this.audio.paused) {
+      this.pause();
+      return;
+    }
+    const start = this.audio.volume;
+    const startedAt = Date.now();
+    const step = () => {
+      const progress = Math.min(1, (Date.now() - startedAt) / (seconds * 1000));
+      this.audio.volume = Math.max(0, start * (1 - progress));
+      if (progress < 1) {
+        setTimeout(step, 100);
+      } else {
+        this.pause();
+        this.audio.volume = start;
+      }
+    };
+    step();
+  }
+
   _onEnded() {
+    this.forgetPosition(this.current);
     if (this.sleepMode === 'track') {
       this._finishSleep();
       return;
+    }
+    if (this.sleepMode === 'tracks') {
+      this.sleepTracksLeft -= 1;
+      if (this.sleepTracksLeft <= 0) {
+        this._finishSleep();
+        return;
+      }
+      this.dispatchEvent(new CustomEvent('sleep'));
     }
     if (this.repeat === 'one') {
       this.audio.currentTime = 0;
@@ -462,6 +801,17 @@ export class Player extends EventTarget {
     }
     const atEnd = this.orderPos >= this.order.length - 1;
     if (atEnd && this.repeat !== 'all') {
+      if (this.autoplayRadio) {
+        this._extendWithRadio().then((extended) => {
+          if (!extended) {
+            this.playing = false;
+            this.audio.currentTime = 0;
+            this.dispatchEvent(new CustomEvent('state'));
+            this.dispatchEvent(new CustomEvent('time'));
+          }
+        });
+        return;
+      }
       this.playing = false;
       this.audio.currentTime = 0;
       this.dispatchEvent(new CustomEvent('state'));
@@ -569,7 +919,8 @@ export class Player extends EventTarget {
   }
 
   setEqPreset(name, persist = true) {
-    const preset = EQ_PRESETS[name] ? name : 'flat';
+    let preset = EQ_PRESETS[name] ? name : 'flat';
+    if (preset === 'custom' && !this.eqGains) preset = 'flat';
     this.eqPreset = preset;
     this.ensureGraph();
     this._applyEq();
@@ -577,11 +928,50 @@ export class Player extends EventTarget {
     this.dispatchEvent(new CustomEvent('mode'));
   }
 
+  setEqGain(band, value) {
+    if (!['low', 'mid', 'high'].includes(band)) return;
+    const preset = EQ_PRESETS[this.eqPreset] || EQ_PRESETS.flat;
+    const base = this.eqPreset === 'custom' && this.eqGains
+      ? this.eqGains
+      : { low: preset.low, mid: preset.mid, high: preset.high };
+    this.eqGains = { ...base, [band]: clamp(value, -12, 12) };
+    this.eqPreset = 'custom';
+    localStorage.setItem('volna.eqGains', JSON.stringify(this.eqGains));
+    this.ensureGraph();
+    this._applyEq();
+    this._syncSetting('eqPreset', 'custom');
+    this.dispatchEvent(new CustomEvent('mode'));
+  }
+
+  resetEqGains() {
+    this.eqGains = null;
+    localStorage.removeItem('volna.eqGains');
+    this.setEqPreset('flat');
+  }
+
   setReverb(enabled, persist = true) {
     this.reverb = Boolean(enabled);
     if (this.reverb) this.ensureGraph();
     this._applyReverb();
     if (persist) this._syncSetting('reverb', this.reverb);
+    this.dispatchEvent(new CustomEvent('mode'));
+  }
+
+  setReverbAmount(value, persist = true) {
+    this.reverbAmount = clamp(value, 0, 0.6);
+    this._applyReverb();
+    if (persist) {
+      localStorage.setItem('volna.reverbAmount', String(this.reverbAmount));
+      this._syncSetting('reverbAmount', this.reverbAmount);
+    }
+    this.dispatchEvent(new CustomEvent('mode'));
+  }
+
+  setMono(enabled, persist = true) {
+    this.mono = Boolean(enabled);
+    localStorage.setItem('volna.mono', String(this.mono));
+    if (this.monoNode) this.monoNode.channelCount = this.mono ? 1 : 2;
+    if (persist) this._syncSetting('mono', this.mono);
     this.dispatchEvent(new CustomEvent('mode'));
   }
 
@@ -600,6 +990,13 @@ export class Player extends EventTarget {
     } else {
       this._applyReverb();
     }
+    if ('mono' in settings && Boolean(settings.mono) !== this.mono) this.setMono(Boolean(settings.mono), false);
+    if ('reverbAmount' in settings && Number(settings.reverbAmount) !== this.reverbAmount) {
+      this.setReverbAmount(Number(settings.reverbAmount), false);
+    }
+    if ('autoplayRadio' in settings && Boolean(settings.autoplayRadio) !== this.autoplayRadio) {
+      this.setAutoplayRadio(Boolean(settings.autoplayRadio), false);
+    }
     this.dispatchEvent(new CustomEvent('mode'));
   }
 
@@ -614,7 +1011,7 @@ export class Player extends EventTarget {
   }
 
   _needsGraph() {
-    return Boolean(this.bassBoost || this.reverb || (this.eqPreset && this.eqPreset !== 'flat'));
+    return Boolean(this.bassBoost || this.reverb || this.mono || (this.eqPreset && this.eqPreset !== 'flat'));
   }
 
   _canBuildGraph() {
@@ -630,6 +1027,7 @@ export class Player extends EventTarget {
 
   _applyEq() {
     const preset = EQ_PRESETS[this.eqPreset] || EQ_PRESETS.flat;
+    const gains = this.eqPreset === 'custom' && this.eqGains ? this.eqGains : preset;
     const set = (node, type, frequency, gain, q) => {
       if (!node) return;
       try {
@@ -641,19 +1039,20 @@ export class Player extends EventTarget {
         // старый браузер может не поддерживать узел — оставляем звук как есть
       }
     };
-    set(this.bassNode, 'lowshelf', preset.lowFreq, preset.low + (this.bassBoost ? 6.5 : 0));
-    set(this.midNode, 'peaking', preset.midFreq, preset.mid, preset.q);
-    set(this.highNode, 'highshelf', preset.highFreq, preset.high);
+    set(this.bassNode, 'lowshelf', preset.lowFreq, gains.low + (this.bassBoost ? 6.5 : 0));
+    set(this.midNode, 'peaking', preset.midFreq, gains.mid, preset.q);
+    set(this.highNode, 'highshelf', preset.highFreq, gains.high);
   }
 
   _applyReverb() {
     if (!this.wetGain || !this.audioCtx) return;
+    const amount = this.reverb ? this.reverbAmount : 0;
     try {
       const now = this.audioCtx.currentTime;
       this.wetGain.gain.cancelScheduledValues(now);
-      this.wetGain.gain.setTargetAtTime(this.reverb ? 0.24 : 0, now, 0.04);
+      this.wetGain.gain.setTargetAtTime(amount, now, 0.04);
     } catch {
-      try { this.wetGain.gain.value = this.reverb ? 0.24 : 0; } catch { /* ignore */ }
+      try { this.wetGain.gain.value = amount; } catch { /* ignore */ }
     }
   }
 
@@ -674,12 +1073,16 @@ export class Player extends EventTarget {
       this.bassNode = this.audioCtx.createBiquadFilter();
       this.midNode = this.audioCtx.createBiquadFilter();
       this.highNode = this.audioCtx.createBiquadFilter();
+      this.monoNode = this.audioCtx.createGain();
+      this.monoNode.channelCountMode = 'explicit';
+      this.monoNode.channelCount = this.mono ? 1 : 2;
       this.dryGain = this.audioCtx.createGain();
       this.wetGain = this.audioCtx.createGain();
       this.sourceNode.connect(this.bassNode);
       this.bassNode.connect(this.midNode);
       this.midNode.connect(this.highNode);
-      this.highNode.connect(this.dryGain);
+      this.highNode.connect(this.monoNode);
+      this.monoNode.connect(this.dryGain);
       this.dryGain.connect(this.audioCtx.destination);
 
       // Delay-feedback reverb: no impulse file or extra network request needed.
@@ -721,6 +1124,7 @@ export class Player extends EventTarget {
     this.queue.splice(this.index + 1, 0, track);
     this._buildOrder();
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
     toast('Будет играть следующим', 'success');
   }
 
@@ -733,7 +1137,22 @@ export class Player extends EventTarget {
     this.queue.push(track);
     this._buildOrder();
     this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
     toast('Добавлено в очередь', 'success');
+  }
+
+  enqueue(tracks) {
+    const list = (tracks || []).filter((track) => track && api.streamUrl(track));
+    if (!list.length) return false;
+    if (!this.queue.length) {
+      this.setQueue(list, 0, { title: 'Очередь', type: 'queue' });
+      return true;
+    }
+    this.queue.push(...list);
+    this._buildOrder();
+    this.dispatchEvent(new CustomEvent('queue'));
+    this._schedulePersist();
+    return true;
   }
 
   clearQueue() {
@@ -751,6 +1170,7 @@ export class Player extends EventTarget {
     this.dispatchEvent(new CustomEvent('track'));
     this.dispatchEvent(new CustomEvent('queue'));
     this.dispatchEvent(new CustomEvent('state'));
+    this._schedulePersist();
   }
 
   _mediaMeta(track) {
@@ -781,6 +1201,11 @@ export class Player extends EventTarget {
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, Number(value) || 0));
+}
+
+function formatSeconds(value) {
+  const total = Math.max(0, Math.floor(Number(value) || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export const player = new Player();

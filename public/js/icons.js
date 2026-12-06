@@ -68,6 +68,13 @@ const ICONS = {
   stats: '<path d="M4 20h16"/><rect x="5" y="11" width="3" height="9" rx="1"/><rect x="10.5" y="6" width="3" height="14" rx="1"/><rect x="16" y="14" width="3" height="6" rx="1"/>',
   export: '<path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
   save: '<path d="M5 3h11l3 3v15H5V3Z"/><path d="M8 3v6h8V3"/><path d="M8 21v-6h8v6"/>',
+  pin: '<path d="M9.5 3.5h5l-1 6 3 3.5h-9l3-3.5-1-6Z"/><path d="M12 13v7.5"/>',
+  bell: '<path d="M18 16H6l1.6-2.4V9a4.4 4.4 0 0 1 8.8 0v4.6L18 16Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  reply: '<path d="M9 7 4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 6 6v1"/>',
+  smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/>',
+  arrowUp: '<path d="M12 20V5"/><path d="m6 11 6-6 6 6"/>',
+  arrowDown: '<path d="M12 4v15"/><path d="m6 13 6 6 6-6"/>',
+  comment: '<path d="M20.5 11.6a8.5 8.5 0 0 1-12.2 7.7L3 20.5l1.3-4.8A8.5 8.5 0 1 1 20.5 11.6Z"/>',
   import: '<path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
 };
 

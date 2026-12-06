@@ -60,6 +60,13 @@ export async function renderProfile(root) {
           <div class="profile-username">@${esc(user.username || user.login || 'volna')}</div>
           <div class="profile-badges">${verifiedMarkup(user)}</div>
           ${verificationStatusMarkup(user)}
+          ${user.status ? `<div class="profile-status">${esc(user.status)}</div>` : ''}
+          <div class="profile-stats">
+            <div><b>${Number((state.library.stats || {}).plays) || 0}</b><span>прослушиваний</span></div>
+            <div><b>${Math.round((Number((state.library.stats || {}).seconds) || 0) / 60)}</b><span>минут</span></div>
+            <div><b>${state.library.likes.length}</b><span>лайков</span></div>
+            <div><b>${state.library.playlists.length}</b><span>плейлистов</span></div>
+          </div>
           <div class="profile-meta">
             <div>${icon('calendar')} <span>Рождён: ${esc(user.birthDate ? when(`${user.birthDate}T00:00:00`) : '—')}</span></div>
             <div>${icon('user')} <span>Гендер: ${esc(genderLabel(user.gender))}</span></div>

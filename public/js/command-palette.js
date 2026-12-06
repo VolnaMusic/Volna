@@ -342,7 +342,52 @@ function commandItems() {
       shortcut: '?',
       keywords: 'help shortcuts помощь клавиши',
       run: () => openShortcutHelp()
-    }
+    },
+    {
+      key: 'action:notifications',
+      group: 'Команды',
+      title: 'Уведомления',
+      subtitle: 'Заявки в друзья и новые сообщения',
+      icon: 'bell',
+      keywords: 'notifications уведомления сообщения заявки',
+      run: () => import('./notifications.js').then(({ openNotifications }) => openNotifications())
+    },
+    {
+      key: 'action:theme',
+      group: 'Команды',
+      title: 'Следующая тема',
+      subtitle: 'Переключить оформление',
+      icon: 'palette',
+      keywords: 'theme тема оформление цвет',
+      run: () =>
+        import('./state.js').then(({ applySettings, state, themeList }) => {
+          const ids = Object.keys(themeList());
+          const next = ids[(ids.indexOf(state.settings.theme) + 1) % ids.length];
+          applySettings({ ...state.settings, theme: next });
+          toast(`Тема: ${next}`, 'info');
+        })
+    },
+    {
+      key: 'action:ab',
+      group: 'Команды',
+      title: player.loopA == null ? 'Отметить точку A' : 'Отметить точку B',
+      subtitle: 'Повтор фрагмента A–B',
+      icon: 'repeat',
+      keywords: 'loop повтор фрагмент ab',
+      run: () => player.setLoopPoint(player.loopA == null ? 'a' : 'b'),
+      disabled: !current
+    },
+    ...(player.loopA != null
+      ? [{
+          key: 'action:ab-clear',
+          group: 'Команды',
+          title: 'Выключить повтор A–B',
+          subtitle: 'Вернуться к обычному воспроизведению',
+          icon: 'x',
+          keywords: 'loop повтор фрагмент ab выключить',
+          run: () => player.clearLoop()
+        }]
+      : [])
   ];
   return list;
 }

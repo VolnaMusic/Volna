@@ -89,27 +89,62 @@ export function throttle(fn, wait = 100) {
   };
 }
 
-export function toast(message, type = 'info', timeout = 3200) {
+export function toast(message, type = 'info', timeout = 3200, action = null) {
   const host = document.getElementById('toasts');
   if (!host) return;
+  while (host.children.length >= 5) host.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = 'toast';
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
   const iconName = type === 'error' ? 'x' : type === 'success' ? 'check' : 'info';
   el.innerHTML = `${icon(iconName)}<span>${esc(message)}</span>`;
-  host.append(el);
-  setTimeout(() => {
+  let timer = 0;
+  const dismiss = () => {
+    clearTimeout(timer);
+    if (!el.isConnected) return;
     el.classList.add('is-out');
     setTimeout(() => el.remove(), 260);
-  }, timeout);
+  };
+  if (action && action.label) {
+    const button = document.createElement('button');
+    button.className = 'toast__action';
+    button.type = 'button';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      try {
+        if (typeof action.onClick === 'function') action.onClick();
+      } finally {
+        dismiss();
+      }
+    });
+    el.append(button);
+  }
+  host.append(el);
+  const wait = action ? Math.max(timeout, 6000) : timeout;
+  const startTimer = () => {
+    timer = setTimeout(dismiss, wait);
+  };
+  el.addEventListener('mouseenter', () => clearTimeout(timer));
+  el.addEventListener('mouseleave', startTimer);
+  el.addEventListener('click', (event) => {
+    if (!event.target.closest('.toast__action')) dismiss();
+  });
+  startTimer();
+  return dismiss;
 }
 
+let modalSeq = 0;
+
 export function openModal({ title, sub, body, className = '', onMount }) {
+  const previousFocus = document.activeElement;
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
-  back.innerHTML = `<div class="modal ${className}" role="dialog" aria-modal="true">
+  const titleId = `modal-title-${++modalSeq}`;
+  back.innerHTML = `<div class="modal ${className}" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
     <div class="modal__head">
-      <div class="modal__title">${title || ''}</div>
+      <div class="modal__title" id="${titleId}">${title || ''}</div>
       ${sub ? `<div class="modal__sub">${sub}</div>` : ''}
+      <button class="modal__close" data-modal-close aria-label="Закрыть">${icon('x')}</button>
     </div>
     ${body || ''}
   </div>`;
@@ -117,15 +152,39 @@ export function openModal({ title, sub, body, className = '', onMount }) {
   const close = () => {
     back.remove();
     document.removeEventListener('keydown', onKey);
+    if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+      try {
+        previousFocus.focus({ preventScroll: true });
+      } catch {
+        // элемент мог исчезнуть при перерисовке страницы
+      }
+    }
   };
   const onKey = (event) => {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...back.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   };
   document.addEventListener('keydown', onKey);
   back.addEventListener('mousedown', (event) => {
     if (event.target === back) close();
   });
-  back.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', close));
+  back.querySelectorAll('[data-close], [data-modal-close]').forEach((el) => el.addEventListener('click', close));
   if (onMount) onMount(back.querySelector('.modal'), close);
   const focusable = back.querySelector('input, textarea, select, button');
   if (focusable) setTimeout(() => focusable.focus(), 50);

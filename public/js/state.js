@@ -60,7 +60,16 @@ const DEFAULT_SETTINGS = {
   bandcampUseProxy: false,
   bandcampProxyUrl: '',
   yandexUseProxy: false,
-  yandexProxyUrl: ''
+  yandexProxyUrl: '',
+  autoplayRadio: false,
+  mono: false,
+  reverbAmount: 0.24,
+  density: 'comfortable',
+  fontScale: 1,
+  accentColor: '',
+  karaokeFontSize: 22,
+  seekStep: 5,
+  volumeStep: 0.05
 };
 
 export const state = {
@@ -107,6 +116,21 @@ function readableInk(hex) {
   return luminance > 0.17 ? '#1b0a10' : '#ffffff';
 }
 
+function hexToRgb(value) {
+  const match = /^#?([\da-f]{6})$/i.exec(String(value || '').trim());
+  if (!match) return '255,45,85';
+  return [0, 2, 4].map((offset) => parseInt(match[1].slice(offset, offset + 2), 16)).join(',');
+}
+
+function lighten(hex, amount = 0.3) {
+  const match = /^#?([\da-f]{6})$/i.exec(String(hex || '').trim());
+  if (!match) return hex;
+  const channels = [0, 2, 4].map((offset) => parseInt(match[1].slice(offset, offset + 2), 16));
+  return `#${channels
+    .map((channel) => Math.round(channel + (255 - channel) * amount).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 function hexToRgba(value, alpha = 0.5) {
   const match = /^#?([\da-f]{6})$/i.exec(String(value || '').trim());
   if (!match) return `rgba(255,45,85,${alpha})`;
@@ -129,10 +153,17 @@ export function applySettings(settings = state.settings) {
   state.settings = { ...DEFAULT_SETTINGS, ...settings };
   const root = document.documentElement;
   const theme = THEMES[state.settings.theme] || THEMES.crimson;
-  root.style.setProperty('--accent', theme.accent);
-  root.style.setProperty('--accent-2', theme.accent2);
-  root.style.setProperty('--accent-rgb', theme.rgb);
-  root.style.setProperty('--accent-ink', readableInk(theme.accent));
+  const custom = /^#?[\da-f]{6}$/i.test(String(state.settings.accentColor || '').trim())
+    ? String(state.settings.accentColor).trim().replace(/^#?/, '#')
+    : '';
+  const accent = custom || theme.accent;
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--accent-2', custom ? lighten(custom, 0.28) : theme.accent2);
+  root.style.setProperty('--accent-rgb', custom ? hexToRgb(accent) : theme.rgb);
+  root.style.setProperty('--accent-ink', readableInk(accent));
+  root.style.setProperty('--font-scale', String(Math.min(1.25, Math.max(0.85, Number(state.settings.fontScale) || 1))));
+  root.style.setProperty('--karaoke-font', `${Math.min(40, Math.max(16, Number(state.settings.karaokeFontSize) || 22))}px`);
+  document.body.classList.toggle('compact', state.settings.density === 'compact');
   const font = FONTS[state.settings.font] || FONTS.system;
   root.style.setProperty('--font', font.font);
   root.style.setProperty('--display', font.display);

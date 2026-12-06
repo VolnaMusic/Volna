@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { player } from './player.js';
-import { esc, icon, toast } from './ui.js';
+import { confirmDialog, esc, icon, openModal, toast } from './ui.js';
 import { applySettings, emit, fontList, state, themeList } from './state.js';
 
 const THEMES = themeList();
@@ -45,7 +45,19 @@ const THEME_LABELS = {
 
 const FONT_LABELS = { system: 'Системный', mono: 'Моно', grotesk: 'Гротеск' };
 const EQ_PRESETS = { flat: 'Без эффекта', bass: 'Басы', vocal: 'Вокал', night: 'Ночной' };
-const NUMERIC_SETTINGS = new Set(['blur', 'panelOpacity']);
+const NUMERIC_SETTINGS = new Set(['blur', 'panelOpacity', 'reverbAmount', 'karaokeFontSize', 'fontScale', 'seekStep', 'volumeStep']);
+
+function downloadText(content, type, filename) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 
 function loadSources() {
   try {
@@ -120,6 +132,9 @@ export function renderSettings(container) {
 
   container.innerHTML = `
     <div class="settings-page">
+      <div class="settings-search">
+        ${icon('search')}<input data-settings-search placeholder="Найти настройку" aria-label="Поиск по настройкам" autocomplete="off">
+      </div>
       <section class="settings-section">
         <h2 class="settings-title">${icon('user')} Профиль</h2>
         <p class="muted">Ник, юзернейм, описание, дата рождения, гендер, фото и отправка на верификацию.</p>
@@ -138,6 +153,9 @@ export function renderSettings(container) {
         <div class="settings-row"><label>URL видео</label><input data-setting="backgroundVideoUrl" value="${esc(s.backgroundVideoUrl || '')}" placeholder="https://…/фон.mp4" /></div>
         <div class="settings-row"><label>Размытие фона</label><input type="range" data-setting="blur" min="0" max="60" step="1" value="${esc(String(Number(s.blur) || 0))}" /></div>
         <div class="settings-row"><label>Прозрачность панелей</label><input type="range" data-setting="panelOpacity" min="0.2" max="0.95" step="0.01" value="${esc(String(Number(s.panelOpacity) || 0.56))}" /></div>
+        <div class="settings-row"><label>Свой цвет акцента</label><input type="color" data-setting="accentColor" value="${esc(s.accentColor || '#ff2d55')}" /></div>
+        <div class="settings-row"><label>Плотность интерфейса</label><select data-setting="density"><option value="comfortable" ${s.density !== 'compact' ? 'selected' : ''}>Обычная</option><option value="compact" ${s.density === 'compact' ? 'selected' : ''}>Компактная</option></select></div>
+        <div class="settings-row"><label>Масштаб текста</label><input type="range" data-setting="fontScale" min="0.85" max="1.25" step="0.05" value="${esc(String(Number(s.fontScale) || 1))}" /></div>
       </section>
 
       <section class="settings-section">
@@ -146,6 +164,12 @@ export function renderSettings(container) {
         <div class="settings-row"><label>Реверберация</label><input type="checkbox" data-setting="reverb" ${s.reverb ? 'checked' : ''} /></div>
         <div class="settings-row"><label>Караоке по умолчанию</label><input type="checkbox" data-setting="karaoke" ${s.karaoke ? 'checked' : ''} /></div>
         <div class="settings-row"><label>Усиление баса</label><input type="checkbox" data-setting="bassBoost" ${s.bassBoost ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Глубина реверба</label><input type="range" data-setting="reverbAmount" min="0" max="0.6" step="0.01" value="${esc(String(Number(s.reverbAmount) || 0.24))}" /></div>
+        <div class="settings-row"><label>Моно-звук</label><input type="checkbox" data-setting="mono" ${s.mono ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Радио после очереди</label><input type="checkbox" data-setting="autoplayRadio" ${s.autoplayRadio ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Размер караоке-текста</label><input type="range" data-setting="karaokeFontSize" min="16" max="40" step="1" value="${esc(String(Number(s.karaokeFontSize) || 22))}" /></div>
+        <div class="settings-row"><label>Шаг перемотки</label><select data-setting="seekStep">${[5, 10, 15, 30].map((value) => `<option value="${value}" ${Number(s.seekStep) === value ? 'selected' : ''}>${value} сек</option>`).join('')}</select></div>
+        <div class="settings-row"><label>Шаг громкости</label><select data-setting="volumeStep">${[[0.02, '2%'], [0.05, '5%'], [0.1, '10%']].map(([value, label]) => `<option value="${value}" ${Number(s.volumeStep) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
         <div class="settings-row"><label>AMOLED-режим</label><input type="checkbox" data-setting="amoled" ${s.amoled ? 'checked' : ''} /></div>
         <div class="settings-row"><label>Уменьшить анимацию</label><input type="checkbox" data-setting="reducedMotion" ${s.reducedMotion ? 'checked' : ''} /></div>
       </section>
@@ -182,7 +206,23 @@ export function renderSettings(container) {
         <h2 class="settings-title">${icon('stats')} Статистика</h2>
         <div class="stats-grid">Загрузка…</div>
       </section>
-      <p class="muted version-line">Volna 1.0.3</p>
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('download')} Данные и резервная копия</h2>
+        <p class="muted">Резервная копия содержит плейлисты, любимые треки, историю, загрузки и настройки. Токены сервисов в неё не попадают.</p>
+        <div class="settings-actions">
+          <button class="btn btn--sm" data-backup-export>${icon('download')} Скачать резервную копию</button>
+          <button class="btn btn--sm btn--ghost" data-reset-appearance>Сбросить оформление</button>
+        </div>
+      </section>
+      <section class="settings-section">
+        <h2 class="settings-title">${icon('info')} О приложении</h2>
+        <p class="muted">Volna 1.0.4 · Electron · Windows и Linux</p>
+        <div class="settings-actions">
+          <button class="btn btn--sm btn--ghost" data-whats-new>${icon('sparkles')} Что нового</button>
+          <button class="btn btn--sm btn--ghost" data-open-github>${icon('external')} GitHub</button>
+        </div>
+      </section>
+      <p class="muted version-line">Volna 1.0.4</p>
     </div>`;
 
   container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {
@@ -211,6 +251,74 @@ export function renderSettings(container) {
     }
     saveSources(next);
   }));
+
+  const settingsSearch = container.querySelector('[data-settings-search]');
+  if (settingsSearch) {
+    settingsSearch.addEventListener('input', () => {
+      const value = settingsSearch.value.trim().toLowerCase();
+      container.querySelectorAll('.settings-section').forEach((section) => {
+        section.hidden = Boolean(value) && !section.textContent.toLowerCase().includes(value);
+      });
+    });
+  }
+
+  const backup = container.querySelector('[data-backup-export]');
+  if (backup) {
+    backup.addEventListener('click', async () => {
+      backup.disabled = true;
+      try {
+        const text = await api.exportAccount();
+        downloadText(text, 'application/json;charset=utf-8', `volna-backup-${new Date().toISOString().slice(0, 10)}.json`);
+        toast('Резервная копия сохранена', 'success');
+      } catch (err) {
+        toast(err.message || 'Не удалось создать резервную копию', 'error');
+      } finally {
+        backup.disabled = false;
+      }
+    });
+  }
+
+  const whatsNew = container.querySelector('[data-whats-new]');
+  if (whatsNew) {
+    whatsNew.addEventListener('click', async () => {
+      whatsNew.disabled = true;
+      try {
+        const data = await api.updates();
+        const latest = (data.notes || [])[0];
+        openModal({
+          title: latest ? `Что нового · ${esc(latest.title || latest.version)}` : 'Что нового',
+          className: 'whats-new',
+          body: latest
+            ? `${latest.text ? `<p class="note">${esc(latest.text)}</p>` : ''}
+               <div class="whats-new__list">${(latest.items || []).map((item) => `<div class="whats-new__item">${esc(item)}</div>`).join('')}</div>
+               <div class="modal__actions"><button class="btn" data-close>Понятно</button></div>`
+            : `<p class="note">Заметок об обновлениях пока нет.</p><div class="modal__actions"><button class="btn" data-close>Понятно</button></div>`
+        });
+      } catch (err) {
+        toast(err.message || 'Не удалось загрузить заметки', 'error');
+      } finally {
+        whatsNew.disabled = false;
+      }
+    });
+  }
+  const githubButton = container.querySelector('[data-open-github]');
+  if (githubButton) githubButton.addEventListener('click', () => openExternalUrl('https://github.com/VolnaMusic/Volna'));
+
+  const resetAppearance = container.querySelector('[data-reset-appearance]');
+  if (resetAppearance) {
+    resetAppearance.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'Сбросить оформление?',
+        text: 'Тема, акцент, плотность и масштаб вернутся к значениям по умолчанию.',
+        confirm: 'Сбросить',
+        danger: false
+      });
+      if (!ok) return;
+      commitSettings({ theme: 'crimson', accentColor: '', density: 'comfortable', fontScale: 1, blur: 26, panelOpacity: 0.56 });
+      toast('Оформление сброшено', 'success');
+      renderSettings(container);
+    });
+  }
 
   loadAccounts(container.querySelector('.account-list'));
   loadTokens(container.querySelector('.token-grid'));

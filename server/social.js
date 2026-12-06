@@ -80,6 +80,7 @@ function mapShared(item, viewerId, store) {
     createdAt: item.createdAt,
     likes: likedBy.length,
     liked: likedBy.includes(viewerId),
+    comments: Array.isArray(item.comments) ? item.comments.length : 0,
     mine: item.ownerId === viewerId
   };
 }
@@ -350,11 +351,20 @@ function createSocialRouter({ store, socialStore, dataDir }) {
     if (!text) return res.status(400).json({ error: 'Введите сообщение' });
     if (to === req.user.id) return res.status(400).json({ error: 'Нельзя написать самому себе' });
     if (!assertFriend(req, res, to)) return;
+    const replyToId = cleanText(req.body && req.body.replyTo, 80);
+    let replyTo = null;
+    if (replyToId) {
+      const original = data.messages.find(
+        (m) => m.id === replyToId && ((m.from === req.user.id && m.to === to) || (m.from === to && m.to === req.user.id))
+      );
+      if (original) replyTo = { id: original.id, text: cleanText(original.text, 120), from: original.from };
+    }
     const message = {
       id: crypto.randomUUID(),
       from: req.user.id,
       to,
       text,
+      replyTo,
       createdAt: Date.now(),
       readAt: 0
     };
@@ -364,6 +374,74 @@ function createSocialRouter({ store, socialStore, dataDir }) {
     }
     socialStore.save();
     res.status(201).json({ message });
+  });
+
+  router.patch('/messages/:id', (req, res) => {
+    const message = data.messages.find((m) => m.id === req.params.id);
+    if (!message) return res.status(404).json({ error: 'Сообщение не найдено' });
+    if (message.from !== req.user.id) {
+      return res.status(403).json({ error: 'Редактировать можно только свои сообщения' });
+    }
+    const text = cleanText(req.body && req.body.text, MAX_MESSAGE_LENGTH);
+    if (!text) return res.status(400).json({ error: 'Введите сообщение' });
+    message.text = text;
+    message.editedAt = Date.now();
+    socialStore.save();
+    res.json({ message });
+  });
+
+  router.delete('/messages/:id', (req, res) => {
+    const index = data.messages.findIndex((m) => m.id === req.params.id);
+    if (index < 0) return res.status(404).json({ error: 'Сообщение не найдено' });
+    if (data.messages[index].from !== req.user.id) {
+      return res.status(403).json({ error: 'Удалять можно только свои сообщения' });
+    }
+    data.messages.splice(index, 1);
+    socialStore.save();
+    res.json({ ok: true });
+  });
+
+  // Комментарии к публикациям на площадке.
+  router.get('/tracks/:id/comments', (req, res) => {
+    const item = data.sharedTracks.find((entry) => entry.id === req.params.id);
+    if (!item) return res.status(404).json({ error: 'Трек не найден' });
+    const comments = (item.comments || []).map((comment) => {
+      const author = store.findUserById(comment.userId);
+      return {
+        ...comment,
+        author: author ? publicUser(author) : { id: comment.userId, login: 'unknown', name: 'Участник' },
+        mine: comment.userId === req.user.id
+      };
+    });
+    res.json({ comments });
+  });
+
+  router.post('/tracks/:id/comments', (req, res) => {
+    const item = data.sharedTracks.find((entry) => entry.id === req.params.id);
+    if (!item) return res.status(404).json({ error: 'Трек не найден' });
+    const text = cleanText(req.body && req.body.text, 500);
+    if (!text) return res.status(400).json({ error: 'Введите комментарий' });
+    if (!Array.isArray(item.comments)) item.comments = [];
+    if (item.comments.length >= 500) item.comments.splice(0, item.comments.length - 500);
+    const comment = { id: crypto.randomUUID(), userId: req.user.id, text, createdAt: Date.now() };
+    item.comments.push(comment);
+    socialStore.save();
+    const author = store.findUserById(req.user.id);
+    res.status(201).json({ comment: { ...comment, author: publicUser(author), mine: true } });
+  });
+
+  router.delete('/tracks/:id/comments/:commentId', (req, res) => {
+    const item = data.sharedTracks.find((entry) => entry.id === req.params.id);
+    if (!item) return res.status(404).json({ error: 'Трек не найден' });
+    const comments = item.comments || [];
+    const index = comments.findIndex((comment) => comment.id === req.params.commentId);
+    if (index < 0) return res.status(404).json({ error: 'Комментарий не найден' });
+    if (comments[index].userId !== req.user.id && !isOwner(req.user)) {
+      return res.status(403).json({ error: 'Нет прав на удаление' });
+    }
+    comments.splice(index, 1);
+    socialStore.save();
+    res.json({ ok: true });
   });
 
   // Площадка общая для всех пользователей одного сервера.

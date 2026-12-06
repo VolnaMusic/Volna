@@ -40,6 +40,8 @@ let npLyricsKey = '';
 let npLyricsLines = [];
 let npLyricsIndex = -1;
 let npLyricsPlain = '';
+let showRemaining = localStorage.getItem('volna.showRemaining') === 'true';
+let npLyricsOffset = Number(localStorage.getItem('volna.lyricsOffset')) || 0;
 
 export function initPlayerUI() {
   const host = document.getElementById('player');
@@ -117,6 +119,26 @@ export function initPlayerUI() {
   const volume = host.querySelector('#plVolume');
   volume.value = String(Math.round(player.audio.volume * 100));
   volume.addEventListener('input', () => player.setVolume(Number(volume.value) / 100));
+  const volumeHost = host.querySelector('.volume');
+  if (volumeHost) {
+    volumeHost.addEventListener('wheel', (event) => {
+      if (!event.target.closest('.volume__slider, #plVolume')) return;
+      event.preventDefault();
+      const step = Number(state.settings.volumeStep) || 0.05;
+      player.setVolume(player.audio.volume + (event.deltaY < 0 ? step : -step));
+    }, { passive: false });
+  }
+
+  const durationLabel = host.querySelector('#plDur');
+  if (durationLabel) {
+    durationLabel.style.cursor = 'pointer';
+    durationLabel.title = 'Показать оставшееся время';
+    durationLabel.addEventListener('click', () => {
+      showRemaining = !showRemaining;
+      localStorage.setItem('volna.showRemaining', String(showRemaining));
+      refreshTime();
+    });
+  }
 
   host.querySelector('#plSpeedBtn').addEventListener('click', (event) => {
     event.stopPropagation();
@@ -171,6 +193,19 @@ export function initPlayerUI() {
     refreshSleepButtons();
     if (nowPlayingOpen) paintNowPlayingSettings();
   });
+  player.addEventListener('loop', () => {
+    if (nowPlayingOpen) paintNowPlayingSettings();
+  });
+
+  // Живой отсчёт таймера сна, пока он включён.
+  setInterval(() => {
+    if (!player.sleepActive) return;
+    refreshSleepButtons();
+    if (nowPlayingOpen) {
+      const sleepState = document.getElementById('npSleepState');
+      if (sleepState) sleepState.textContent = player.sleepLabel;
+    }
+  }, 15000);
 
   refreshTrack();
   refreshState();
@@ -201,6 +236,11 @@ export function initPlayerUI() {
   if ('mediaSession' in navigator) {
     navigator.mediaSession.setActionHandler('seekbackward', () => player.seekBy(-10));
     navigator.mediaSession.setActionHandler('seekforward', () => player.seekBy(10));
+    try {
+      navigator.mediaSession.setActionHandler('stop', () => player.stop());
+    } catch {
+      // не все версии Chromium поддерживают действие stop
+    }
   }
 
   document.addEventListener('keydown', (event) => {
@@ -260,7 +300,11 @@ function refreshState() {
   const host = document.getElementById('player');
   if (host) host.classList.toggle('is-playing', player.playing);
   const queueButton = document.querySelector('[data-p="queue"]');
-  if (queueButton) queueButton.classList.toggle('is-on', queueOpen);
+  if (queueButton) {
+    queueButton.classList.toggle('is-on', queueOpen);
+    queueButton.dataset.count = String(player.queue.length);
+    queueButton.title = player.queue.length ? `Очередь: ${player.queue.length}` : 'Очередь';
+  }
   syncRows();
 }
 
@@ -271,7 +315,7 @@ function refreshTime() {
   const now = document.getElementById('plNow');
   const end = document.getElementById('plDur');
   if (now) now.textContent = fmtTime(cur);
-  if (end) end.textContent = fmtTime(dur);
+  if (end) end.textContent = showRemaining && dur ? `-${fmtTime(Math.max(0, dur - cur))}` : fmtTime(dur);
   const fill = document.getElementById('plSeekFill');
   const thumb = document.getElementById('plSeekThumb');
   const topFill = document.getElementById('plTopFill');
@@ -394,7 +438,7 @@ function refreshSleepButtons() {
 }
 
 function openSleepMenu(anchor) {
-  const items = [15, 30, 45, 60].map((minutes) => ({
+  const items = [10, 15, 30, 45, 60, 90, 120].map((minutes) => ({
     key: `min-${minutes}`,
     label: `Через ${minutes} мин`,
     icon: 'clock',
@@ -410,6 +454,11 @@ function openSleepMenu(anchor) {
       refreshSleepButtons();
       toast('Таймер сна: после текущего трека', 'success');
     } },
+    { key: 'tracks3', label: 'Через 3 трека', icon: 'queue', action: () => {
+      player.setSleepTimer('tracks:3');
+      refreshSleepButtons();
+      toast('Таймер сна: через 3 трека', 'success');
+    } }
   );
   if (player.sleepActive) {
     items.push('-', {
@@ -582,6 +631,14 @@ function paintModesPop() {
       <span>Реверб</span>
       <button class="switch ${player.reverb ? 'is-on' : ''}" data-mode-reverb role="switch" aria-checked="${player.reverb}"></button>
     </div>
+    <div class="pop-row">
+      <span>Радио после очереди</span>
+      <button class="switch ${player.autoplayRadio ? 'is-on' : ''}" data-mode-radio role="switch" aria-checked="${player.autoplayRadio}"></button>
+    </div>
+    <div class="pop-row">
+      <span>Моно-звук</span>
+      <button class="switch ${player.mono ? 'is-on' : ''}" data-mode-mono role="switch" aria-checked="${player.mono}"></button>
+    </div>
     <button class="mode-reset" data-mode-reset>${icon('refresh')}<span>Обычный режим</span></button>
     <div class="note">Караоке загружает текст через LRCLIB. Звуковые эффекты работают через Web Audio и доступны не для всех потоков.</div>`;
 
@@ -617,6 +674,16 @@ function paintModesPop() {
     paintModesPop();
     refreshAudioButtons();
   });
+  modesPop.querySelector('[data-mode-radio]').addEventListener('click', (event) => {
+    event.stopPropagation();
+    player.setAutoplayRadio(!player.autoplayRadio);
+    paintModesPop();
+  });
+  modesPop.querySelector('[data-mode-mono]').addEventListener('click', (event) => {
+    event.stopPropagation();
+    player.setMono(!player.mono);
+    paintModesPop();
+  });
   modesPop.querySelector('[data-mode-reset]').addEventListener('click', (event) => {
     event.stopPropagation();
     player.setEqPreset('flat');
@@ -629,16 +696,34 @@ function paintModesPop() {
 
 function paintEqPop() {
   if (!eqPop) return;
+  const preset = EQ_PRESETS[player.eqPreset] || EQ_PRESETS.flat;
+  const gains = player.eqPreset === 'custom' && player.eqGains ? player.eqGains : preset;
   eqPop.innerHTML = `<div class="pop__title">Эквалайзер</div>
     <div class="eq-presets">
       ${Object.entries(EQ_PRESETS)
         .map(
-          ([id, preset]) => `<button class="eq-preset ${player.eqPreset === id ? 'is-active' : ''}" data-eq="${id}">
-            <b>${esc(preset.label)}</b><span>${esc(preset.short)}</span>
+          ([id, item]) => `<button class="eq-preset ${player.eqPreset === id ? 'is-active' : ''}" data-eq="${id}">
+            <b>${esc(item.label)}</b><span>${esc(item.short)}</span>
           </button>`
         )
         .join('')}
     </div>
+    <div class="eq-bands">
+      ${[
+        ['low', 'Низкие', preset.lowFreq],
+        ['mid', 'Средние', preset.midFreq],
+        ['high', 'Высокие', preset.highFreq]
+      ]
+        .map(
+          ([band, label, freq]) => `<div class="eq-band">
+            <label>${label}<small>${freq} Гц</small></label>
+            <input class="range" type="range" min="-12" max="12" step="1" value="${Math.round(Number(gains[band]) || 0)}" data-eq-band="${band}" aria-label="${label} частоты">
+            <span>${Math.round(Number(gains[band]) || 0)} дБ</span>
+          </div>`
+        )
+        .join('')}
+    </div>
+    <button class="mode-reset" data-eq-reset>${icon('refresh')}<span>Сбросить эквалайзер</span></button>
     <div class="pop-row">
       <span>Реверб</span>
       <button class="switch ${player.reverb ? 'is-on' : ''}" data-eq-reverb role="switch" aria-checked="${player.reverb}"></button>
@@ -651,6 +736,20 @@ function paintEqPop() {
       paintEqPop();
       refreshAudioButtons();
     });
+  });
+  eqPop.querySelectorAll('[data-eq-band]').forEach((range) => {
+    range.addEventListener('input', () => {
+      player.setEqGain(range.dataset.eqBand, Number(range.value));
+      const value = range.parentElement.querySelector('span');
+      if (value) value.textContent = `${range.value} дБ`;
+      eqPop.querySelectorAll('[data-eq]').forEach((button) => button.classList.toggle('is-active', button.dataset.eq === 'custom'));
+    });
+  });
+  eqPop.querySelector('[data-eq-reset]').addEventListener('click', (event) => {
+    event.stopPropagation();
+    player.resetEqGains();
+    paintEqPop();
+    refreshAudioButtons();
   });
   eqPop.querySelector('[data-eq-reverb]').addEventListener('click', (event) => {
     event.stopPropagation();
@@ -696,6 +795,20 @@ export function toggleQueue(force) {
   refreshState();
 }
 
+const queueView = { filter: '', sort: 'order' };
+
+function queueEntries() {
+  let list = player.queue.map((track, index) => ({ track, index }));
+  const needle = queueView.filter.trim().toLowerCase();
+  if (needle) {
+    list = list.filter(({ track }) => `${track.title} ${track.artist}`.toLowerCase().includes(needle));
+  }
+  if (queueView.sort === 'title') list = [...list].sort((a, b) => String(a.track.title).localeCompare(String(b.track.title), 'ru'));
+  if (queueView.sort === 'artist') list = [...list].sort((a, b) => String(a.track.artist).localeCompare(String(b.track.artist), 'ru'));
+  if (queueView.sort === 'duration') list = [...list].sort((a, b) => (Number(a.track.duration) || 0) - (Number(b.track.duration) || 0));
+  return list;
+}
+
 function renderQueue() {
   const panel = document.getElementById('queuePanel');
   if (!panel) return;
@@ -708,35 +821,124 @@ function renderQueue() {
         <button class="icon-btn" data-q-clear title="Очистить">${icon('trash')}</button>
       </div>
     </div>
-    <div class="queue-panel__body">
-      ${tracks
-        .map(
-          (track, i) => `<div class="queue-item ${player.current && player.current.id === track.id ? 'is-current' : ''}" data-queue-index="${i}" data-queue-id="${esc(track.id)}" draggable="true" title="Перетащите, чтобы изменить порядок">
-            <span class="queue-item__drag" aria-hidden="true">⋮⋮</span>
-            ${art(track, '', '', 250)}
-            <div class="queue-item__meta">
-              <div class="queue-item__title">${esc(track.title)}</div>
-              <div class="queue-item__artist">${esc(track.artist)}</div>
-            </div>
-            <span class="queue-item__dur">${track.duration ? fmtTime(track.duration) : ''}</span>
-          </div>`
-        )
-        .join('') || '<p class="note" style="padding:16px">Очередь пуста</p>'}
-    </div>`;
+    ${tracks.length ? `<div class="queue-panel__tools">
+      <label class="queue-filter">${icon('search')}<input data-q-filter placeholder="Найти в очереди" aria-label="Фильтр очереди" value="${esc(queueView.filter)}"></label>
+      <select class="queue-sort" data-q-sort aria-label="Сортировка очереди">
+        <option value="order" ${queueView.sort === 'order' ? 'selected' : ''}>По порядку</option>
+        <option value="title" ${queueView.sort === 'title' ? 'selected' : ''}>Название</option>
+        <option value="artist" ${queueView.sort === 'artist' ? 'selected' : ''}>Исполнитель</option>
+        <option value="duration" ${queueView.sort === 'duration' ? 'selected' : ''}>Длительность</option>
+      </select>
+      <button class="icon-btn" data-q-dedupe title="Убрать дубликаты">${icon('layers')}</button>
+      <button class="icon-btn" data-q-played title="Убрать прослушанные">${icon('check')}</button>
+    </div>` : ''}
+    <div class="queue-panel__body" data-q-list></div>`;
   panel.querySelector('[data-q-close]').addEventListener('click', () => toggleQueue(false));
   const saveQueue = panel.querySelector('[data-q-save]');
   if (saveQueue) saveQueue.addEventListener('click', () => saveQueueAsPlaylist(tracks));
   panel.querySelector('[data-q-clear]').addEventListener('click', () => {
+    const snapshot = { tracks: [...player.queue], index: player.index, context: { ...player.context } };
     player.clearQueue();
     renderQueue();
     toggleQueue(false);
-    toast('Очередь очищена');
+    toast('Очередь очищена', 'info', 7000, {
+      label: 'Вернуть',
+      onClick: () => {
+        if (player.restoreQueue(snapshot.tracks, snapshot.index, snapshot.context)) toast('Очередь восстановлена', 'success');
+      }
+    });
   });
-  panel.querySelectorAll('[data-queue-index]').forEach((item) => {
+  const filter = panel.querySelector('[data-q-filter]');
+  if (filter) {
+    filter.addEventListener('input', () => {
+      queueView.filter = filter.value;
+      renderQueueList();
+    });
+  }
+  const sort = panel.querySelector('[data-q-sort]');
+  if (sort) {
+    sort.addEventListener('change', () => {
+      queueView.sort = sort.value;
+      renderQueueList();
+    });
+  }
+  const dedupe = panel.querySelector('[data-q-dedupe]');
+  if (dedupe) {
+    dedupe.addEventListener('click', () => {
+      const removed = player.dedupeQueue();
+      toast(removed ? `Убрано дубликатов: ${removed}` : 'Дубликатов нет', removed ? 'success' : 'info');
+      renderQueue();
+    });
+  }
+  const played = panel.querySelector('[data-q-played]');
+  if (played) {
+    played.addEventListener('click', () => {
+      const removed = player.clearPlayed();
+      toast(removed ? `Убрано прослушанных: ${removed}` : 'Прослушанных треков нет', removed ? 'success' : 'info');
+      renderQueue();
+    });
+  }
+  renderQueueList();
+}
+
+function renderQueueList() {
+  const panel = document.getElementById('queuePanel');
+  const body = panel && panel.querySelector('[data-q-list]');
+  if (!body) return;
+  const entries = queueEntries();
+  const canDrag = queueView.sort === 'order' && !queueView.filter.trim();
+  body.innerHTML = entries
+    .map(
+      ({ track, index }) => `<div class="queue-item ${player.current && player.current.id === track.id ? 'is-current' : ''}" data-queue-index="${index}" data-queue-id="${esc(track.id)}" ${canDrag ? 'draggable="true"' : ''} title="${canDrag ? 'Перетащите, чтобы изменить порядок' : esc(track.title)}">
+        ${canDrag ? '<span class="queue-item__drag" aria-hidden="true">⋮⋮</span>' : '<span class="queue-item__drag" aria-hidden="true"></span>'}
+        ${art(track, '', '', 250)}
+        <div class="queue-item__meta">
+          <div class="queue-item__title">${esc(track.title)}</div>
+          <div class="queue-item__artist">${esc(track.artist)}</div>
+        </div>
+        <span class="queue-item__dur">${track.duration ? fmtTime(track.duration) : ''}</span>
+        <button class="icon-btn queue-item__remove" data-q-remove="${index}" title="Убрать из очереди" aria-label="Убрать ${esc(track.title)} из очереди">${icon('x')}</button>
+      </div>`
+    )
+    .join('') || `<p class="note" style="padding:16px">${player.queue.length ? 'Ничего не найдено' : 'Очередь пуста'}</p>`;
+  body.querySelectorAll('[data-q-remove]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      player.removeQueueItem(Number(button.dataset.qRemove));
+      renderQueue();
+    });
+  });
+  body.querySelectorAll('[data-queue-index]').forEach((item) => {
     item.addEventListener('click', () => {
       if (Date.now() - lastQueueDrag < 250) return;
       player.jumpTo(Number(item.dataset.queueIndex));
     });
+    item.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      const index = Number(item.dataset.queueIndex);
+      const track = player.queue[index];
+      if (!track) return;
+      openMenu(
+        [
+          { key: 'play', label: 'Играть', icon: 'play', action: () => player.jumpTo(index) },
+          { key: 'next', label: 'Слушать следующим', icon: 'queue', action: () => player.addNext(track) },
+          '-',
+          {
+            key: 'remove',
+            label: 'Убрать из очереди',
+            icon: 'trash',
+            danger: true,
+            action: () => {
+              player.removeQueueItem(index);
+              renderQueue();
+            }
+          }
+        ],
+        event.clientX,
+        event.clientY
+      );
+    });
+    if (!canDrag) return;
     item.addEventListener('dragstart', (event) => {
       dragQueueIndex = Number(item.dataset.queueIndex);
       lastQueueDrag = Date.now();
@@ -896,6 +1098,18 @@ function nowPlayingSettingsHtml() {
         <button class="switch ${player.reverb ? 'is-on' : ''}" data-np-reverb role="switch" aria-checked="${player.reverb}"></button>
       </div>
       <div class="pop-row">
+        <span>Глубина реверба</span>
+        <input class="range" type="range" min="0" max="60" value="${Math.round(player.reverbAmount * 100)}" data-np-reverb-amount aria-label="Глубина реверба">
+      </div>
+      <div class="pop-row">
+        <span>Моно-звук</span>
+        <button class="switch ${player.mono ? 'is-on' : ''}" data-np-mono role="switch" aria-checked="${player.mono}"></button>
+      </div>
+      <div class="pop-row">
+        <span>Радио после очереди</span>
+        <button class="switch ${player.autoplayRadio ? 'is-on' : ''}" data-np-autoplay role="switch" aria-checked="${player.autoplayRadio}"></button>
+      </div>
+      <div class="pop-row">
         <span>Караоке-текст</span>
         <button class="switch ${karaokeOpen ? 'is-on' : ''}" data-np-karaoke role="switch" aria-checked="${karaokeOpen}"></button>
       </div>
@@ -903,14 +1117,26 @@ function nowPlayingSettingsHtml() {
     <div class="np-settings__group">
       <div class="pop__title">Таймер сна</div>
       <div class="sleep-presets">
-        ${[15, 30, 45, 60]
+        ${[15, 30, 45, 60, 90]
           .map((min) => `<button class="eq-preset" data-np-sleep-min="${min}"><b>${min} мин</b><span>стоп</span></button>`)
           .join('')}
         <button class="eq-preset ${player.sleepMode === 'track' ? 'is-active' : ''}" data-np-sleep="track"><b>После трека</b><span>стоп</span></button>
+        <button class="eq-preset ${player.sleepMode === 'tracks' ? 'is-active' : ''}" data-np-sleep="tracks"><b>Через 3 трека</b><span>стоп</span></button>
       </div>
       <div class="pop-row">
         <span id="npSleepState">${player.sleepActive ? esc(player.sleepLabel) : 'Выключен'}</span>
         <button class="btn btn--sm btn--ghost" data-np-sleep-off>Выключить</button>
+      </div>
+    </div>
+    <div class="np-settings__group">
+      <div class="pop__title">Повтор фрагмента A–B</div>
+      <div class="sleep-presets">
+        <button class="eq-preset ${player.loopA != null ? 'is-active' : ''}" data-np-loop="a"><b>Точка A</b><span>${player.loopA != null ? fmtTime(player.loopA) : '['}</span></button>
+        <button class="eq-preset ${player.loopB != null ? 'is-active' : ''}" data-np-loop="b"><b>Точка B</b><span>${player.loopB != null ? fmtTime(player.loopB) : ']'}</span></button>
+        <button class="eq-preset" data-np-loop="clear"><b>Сброс</b><span>\</span></button>
+      </div>
+      <div class="pop-row">
+        <span id="npLoopState">${player.loopA != null && player.loopB != null ? `${fmtTime(player.loopA)} – ${fmtTime(player.loopB)}` : 'Фрагмент не выбран'}</span>
       </div>
     </div>
   </div>`;
@@ -966,6 +1192,7 @@ function renderNowPlaying() {
           <button class="btn btn--sm btn--ghost" data-np-speed title="Скорость воспроизведения">${icon('bolt')} <span>${speedLabel()}</span></button>
           <button class="btn btn--sm btn--ghost audio-btn modes-btn" data-audiop="modes" aria-haspopup="true" aria-expanded="false" title="Режимы песни">${icon('equalizer')}<span class="audio-btn__label">Режимы</span></button>
           <button class="btn btn--sm btn--ghost ${npSettingsOpen ? 'is-on' : ''}" data-np-settings aria-expanded="${npSettingsOpen}" title="Настройки песни">${icon('settings')}<span class="audio-btn__label">Настройки</span></button>
+          <button class="icon-btn" data-np-info title="Информация о треке">${icon('info')}</button>
           <button class="icon-btn ${player.sleepActive ? 'is-on' : ''}" data-np-sleep title="Таймер сна">${icon('moon')}</button>
         </div>
         ${nowPlayingSettingsHtml()}
@@ -974,7 +1201,11 @@ function renderNowPlaying() {
       <aside class="now-playing__lyrics" id="npLyrics">
         <div class="now-playing__lyrics-head">
           <span>${icon('karaoke')} Текст песни</span>
-          <button class="icon-btn" data-np-lyrics-refresh title="Обновить текст">${icon('refresh')}</button>
+          <div class="row" style="gap:2px">
+            <button class="icon-btn" data-np-lyrics-minus title="Текст раньше на 0,5 с">−</button>
+            <button class="icon-btn" data-np-lyrics-plus title="Текст позже на 0,5 с">+</button>
+            <button class="icon-btn" data-np-lyrics-refresh title="Обновить текст">${icon('refresh')}</button>
+          </div>
         </div>
         <div class="now-playing__lyrics-body" id="npLyricsBody"><p class="lyrics-state">Загрузка текста…</p></div>
       </aside>
@@ -996,6 +1227,7 @@ function renderNowPlaying() {
   overlay.querySelector('[data-np-add]').addEventListener('click', () => openAddToPlaylist(track));
   overlay.querySelector('[data-np-radio]').addEventListener('click', () => startTrackRadio(track));
   overlay.querySelector('[data-np-sleep]').addEventListener('click', (event) => openSleepMenu(event.currentTarget));
+  overlay.querySelector('[data-np-info]').addEventListener('click', () => openTrackInfo(track));
   overlay.querySelector('[data-np-mute]').addEventListener('click', () => {
     player.toggleMute();
     overlay.querySelector('[data-np-mute]').innerHTML = icon(player.audio.muted ? 'mute' : 'volume');
@@ -1011,6 +1243,8 @@ function renderNowPlaying() {
     toast(`Скорость: ${SPEED_PRESETS[next]?.label || speedLabel()}`, 'info', 1400);
   });
   overlay.querySelector('[data-np-lyrics-refresh]').addEventListener('click', () => loadNowPlayingLyrics(true));
+  overlay.querySelector('[data-np-lyrics-minus]').addEventListener('click', () => shiftLyrics(-0.5));
+  overlay.querySelector('[data-np-lyrics-plus]').addEventListener('click', () => shiftLyrics(0.5));
   bindNowPlayingSettings(overlay);
   paintNowPlayingSettings();
   bindSeek(overlay.querySelector('#npSeek'), (ratio) => {
@@ -1103,6 +1337,41 @@ function bindNowPlayingSettings(overlay) {
       toast('Таймер сна: после текущего трека', 'success');
     });
   }
+  const sleepTracks = overlay.querySelector('[data-np-sleep="tracks"]');
+  if (sleepTracks) {
+    sleepTracks.addEventListener('click', () => {
+      player.setSleepTimer('tracks:3');
+      refreshSleepButtons();
+      paintNowPlayingSettings();
+      toast('Таймер сна: через 3 трека', 'success');
+    });
+  }
+  overlay.querySelectorAll('[data-np-loop]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.dataset.npLoop === 'clear') player.clearLoop();
+      else player.setLoopPoint(button.dataset.npLoop);
+      paintNowPlayingSettings();
+    });
+  });
+  const reverbAmount = overlay.querySelector('[data-np-reverb-amount]');
+  if (reverbAmount) {
+    reverbAmount.addEventListener('input', () => player.setReverbAmount(Number(reverbAmount.value) / 100));
+  }
+  const mono = overlay.querySelector('[data-np-mono]');
+  if (mono) {
+    mono.addEventListener('click', () => {
+      player.setMono(!player.mono);
+      paintNowPlayingSettings();
+    });
+  }
+  const autoplay = overlay.querySelector('[data-np-autoplay]');
+  if (autoplay) {
+    autoplay.addEventListener('click', () => {
+      player.setAutoplayRadio(!player.autoplayRadio);
+      paintNowPlayingSettings();
+      toast(player.autoplayRadio ? 'Радио продолжит очередь' : 'Радио после очереди выключено', 'info', 1800);
+    });
+  }
   const sleepOff = overlay.querySelector('[data-np-sleep-off]');
   if (sleepOff) {
     sleepOff.addEventListener('click', () => {
@@ -1131,6 +1400,8 @@ function paintNowPlayingSettings() {
   const switches = [
     ['[data-np-pitch]', player.preservePitch],
     ['[data-np-reverb]', Boolean(player.reverb)],
+    ['[data-np-mono]', player.mono],
+    ['[data-np-autoplay]', player.autoplayRadio],
     ['[data-np-karaoke]', karaokeOpen]
   ];
   switches.forEach(([selector, active]) => {
@@ -1143,12 +1414,59 @@ function paintNowPlayingSettings() {
   if (sleepState) sleepState.textContent = player.sleepActive ? player.sleepLabel : 'Выключен';
   const sleepTrack = panel.querySelector('[data-np-sleep="track"]');
   if (sleepTrack) sleepTrack.classList.toggle('is-active', player.sleepMode === 'track');
+  const sleepTracks = panel.querySelector('[data-np-sleep="tracks"]');
+  if (sleepTracks) sleepTracks.classList.toggle('is-active', player.sleepMode === 'tracks');
+  const loopA = panel.querySelector('[data-np-loop="a"]');
+  const loopB = panel.querySelector('[data-np-loop="b"]');
+  if (loopA) {
+    loopA.classList.toggle('is-active', player.loopA != null);
+    const hint = loopA.querySelector('span');
+    if (hint) hint.textContent = player.loopA != null ? fmtTime(player.loopA) : '[';
+  }
+  if (loopB) {
+    loopB.classList.toggle('is-active', player.loopB != null);
+    const hint = loopB.querySelector('span');
+    if (hint) hint.textContent = player.loopB != null ? fmtTime(player.loopB) : ']';
+  }
+  const loopState = panel.querySelector('#npLoopState');
+  if (loopState) {
+    loopState.textContent = player.loopA != null && player.loopB != null
+      ? `${fmtTime(player.loopA)} – ${fmtTime(player.loopB)}`
+      : player.loopA != null ? `Точка A: ${fmtTime(player.loopA)}` : 'Фрагмент не выбран';
+  }
   refreshSleepButtons();
   const toggle = document.querySelector('[data-np-settings]');
   if (toggle) {
     toggle.classList.toggle('is-on', npSettingsOpen);
     toggle.setAttribute('aria-expanded', String(npSettingsOpen));
   }
+}
+
+function openTrackInfo(track) {
+  if (!track) return;
+  const rows = [
+    ['Название', track.title],
+    ['Исполнитель', track.artist],
+    ['Альбом', track.album],
+    ['Источник', sourceName(track)],
+    ['Длительность', track.duration ? fmtTime(track.duration) : ''],
+    ['ID', track.id]
+  ].filter(([, value]) => value);
+  openModal({
+    title: 'О треке',
+    sub: `${esc(track.artist)} — ${esc(track.title)}`,
+    body: `<div class="info-list">${rows
+      .map(([label, value]) => `<div class="info-row"><span>${esc(label)}</span><b>${esc(String(value))}</b></div>`)
+      .join('')}</div>
+      <div class="modal__actions">
+        ${track.page ? `<button class="btn btn--sm btn--ghost" data-info-open>${icon('external')} Открыть в ${esc(sourceName(track))}</button>` : ''}
+        <button class="btn btn--sm" data-close>Закрыть</button>
+      </div>`,
+    onMount(root) {
+      const open = root.querySelector('[data-info-open]');
+      if (open) open.addEventListener('click', () => api.external(track.page));
+    }
+  });
 }
 
 function renderNowPlayingQueue() {
@@ -1242,9 +1560,19 @@ async function loadNowPlayingLyrics(force = false) {
   }
 }
 
+function shiftLyrics(delta) {
+  npLyricsOffset = Math.max(-10, Math.min(10, Math.round((npLyricsOffset + delta) * 10) / 10));
+  localStorage.setItem('volna.lyricsOffset', String(npLyricsOffset));
+  npLyricsIndex = -1;
+  karaokeIndex = -1;
+  refreshNowPlayingLyrics();
+  refreshKaraoke();
+  toast(`Сдвиг текста: ${npLyricsOffset > 0 ? '+' : ''}${npLyricsOffset.toFixed(1)} с`, 'info', 1400);
+}
+
 function refreshNowPlayingLyrics() {
   if (!npLyricsLines.length) return;
-  const time = Number(player.audio.currentTime) || 0;
+  const time = (Number(player.audio.currentTime) || 0) - npLyricsOffset;
   let index = -1;
   for (let i = 0; i < npLyricsLines.length; i += 1) {
     if (npLyricsLines[i].time <= time + 0.05) index = i;
@@ -1383,7 +1711,7 @@ function refreshKaraoke() {
   if (!karaokeOpen || !karaokeLines.length) return;
   const overlay = document.getElementById('karaokeOverlay');
   if (!overlay) return;
-  const time = Number(player.audio.currentTime) || 0;
+  const time = (Number(player.audio.currentTime) || 0) - npLyricsOffset;
   let index = -1;
   for (let i = 0; i < karaokeLines.length; i += 1) {
     if (karaokeLines[i].time <= time + 0.05) index = i;

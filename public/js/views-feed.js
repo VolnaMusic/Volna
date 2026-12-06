@@ -4,6 +4,8 @@ import { openAddToPlaylist, refreshLibrary, state } from './state.js';
 import { emptyState, playTracks, timeAgo } from './views-shared.js';
 import { openFilePicker } from './upload.js';
 
+const feedView = { sort: 'new', filter: 'all' };
+
 function feedItem(track, index) {
   const liked = Boolean(track.liked);
   const owner = track.owner || {};
@@ -24,6 +26,9 @@ function feedItem(track, index) {
     <div class="feed-item__actions">
       <button class="icon-btn ${liked ? 'is-liked is-active' : ''}" data-feed-like title="${liked ? 'Убрать лайк' : 'Нравится'}" aria-pressed="${liked}">
         ${icon('heart')}<span class="feed-item__count">${Number(track.likes) || 0}</span>
+      </button>
+      <button class="icon-btn" data-feed-comments title="Комментарии">
+        ${icon('comment')}<span class="feed-item__count">${Number(track.comments) || 0}</span>
       </button>
       <button class="icon-btn" data-feed-add title="В плейлист">${icon('plus')}</button>
       ${track.mine ? `<button class="icon-btn" data-feed-delete title="Убрать с площадки">${icon('trash')}</button>` : ''}
@@ -63,6 +68,75 @@ function publishPicker(uploads, onPick) {
   });
 }
 
+function openComments(track, onChanged) {
+  let comments = [];
+  const modal = openModal({
+    title: `${icon('comment')} Комментарии`,
+    sub: `${esc(track.title)} · ${esc(track.artist)}`,
+    className: 'comments-modal',
+    body: `<div class="comments-list" data-comments-list><p class="note">Загрузка…</p></div>
+      <form class="comments-form" data-comments-form>
+        <input class="input" data-comment-input maxlength="500" placeholder="Ваш комментарий…" aria-label="Комментарий">
+        <button class="btn btn--accent" type="submit" aria-label="Отправить">${icon('arrowRight')}</button>
+      </form>`,
+    onMount(root) {
+      const host = root.querySelector('[data-comments-list]');
+      const paint = () => {
+        host.innerHTML = comments.length
+          ? comments
+              .map(
+                (comment) => `<div class="comment" data-comment-id="${esc(comment.id)}">
+                  <span class="comment__avatar">${avatarMarkup(comment.author)}</span>
+                  <div class="comment__body">
+                    <div class="comment__head"><b>${esc((comment.author && (comment.author.name || comment.author.login)) || 'Участник')}</b>${verifiedMarkup(comment.author)}<small>${esc(timeAgo(comment.createdAt))}</small></div>
+                    <div class="comment__text">${esc(comment.text)}</div>
+                  </div>
+                  ${comment.mine ? `<button class="icon-btn" data-comment-delete="${esc(comment.id)}" title="Удалить">${icon('trash')}</button>` : ''}
+                </div>`
+              )
+              .join('')
+          : '<p class="note">Пока никто не комментировал. Будьте первым.</p>';
+        host.querySelectorAll('[data-comment-delete]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            try {
+              await api.socialDeleteComment(track.sharedId, button.dataset.commentDelete);
+              comments = comments.filter((comment) => comment.id !== button.dataset.commentDelete);
+              paint();
+              if (onChanged) onChanged(comments.length);
+            } catch (err) {
+              toast(err.message || 'Не удалось удалить комментарий', 'error');
+            }
+          });
+        });
+      };
+      api.socialTrackComments(track.sharedId)
+        .then((data) => {
+          comments = data.comments || [];
+          paint();
+        })
+        .catch((err) => {
+          host.innerHTML = `<p class="note">${esc(err.message || 'Комментарии недоступны')}</p>`;
+        });
+      root.querySelector('[data-comments-form]').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = root.querySelector('[data-comment-input]');
+        const text = input.value.trim();
+        if (!text) return;
+        try {
+          const result = await api.socialAddComment(track.sharedId, text);
+          comments.push(result.comment);
+          input.value = '';
+          paint();
+          if (onChanged) onChanged(comments.length);
+        } catch (err) {
+          toast(err.message || 'Не удалось отправить комментарий', 'error');
+        }
+      });
+    }
+  });
+  void modal;
+}
+
 export async function renderFeed(root) {
   let tracks = [];
   try {
@@ -71,6 +145,15 @@ export async function renderFeed(root) {
     root.innerHTML = `<div class="empty" style="margin-top:50px">${icon('globe')}<h3>Площадка недоступна</h3><p>${esc(err.message || '')}</p></div>`;
     return;
   }
+
+  const visibleTracks = () => {
+    let list = [...tracks];
+    if (feedView.filter === 'mine') list = list.filter((track) => track.mine);
+    if (feedView.filter === 'liked') list = list.filter((track) => track.liked);
+    if (feedView.sort === 'popular') list.sort((a, b) => (Number(b.likes) || 0) - (Number(a.likes) || 0));
+    return list;
+  };
+  const shown = visibleTracks();
 
   root.innerHTML = `<div class="page-enter">
     <div class="page-head">
@@ -85,18 +168,43 @@ export async function renderFeed(root) {
       <button class="btn btn--ghost" data-feed-publish>${icon('plus')} Опубликовать из загрузок</button>
       <span class="dim" style="font-size:12px">Файлы сохраняются на сервере Volna и доступны всем пользователям</span>
     </div>
+    <div class="library-tools">
+      <select class="queue-sort" data-feed-sort aria-label="Сортировка площадки">
+        <option value="new" ${feedView.sort === 'new' ? 'selected' : ''}>Сначала новые</option>
+        <option value="popular" ${feedView.sort === 'popular' ? 'selected' : ''}>Популярные</option>
+      </select>
+      <div class="chips">
+        <button class="chip ${feedView.filter === 'all' ? 'is-active' : ''}" data-feed-filter="all">Все</button>
+        <button class="chip ${feedView.filter === 'mine' ? 'is-active' : ''}" data-feed-filter="mine">Мои</button>
+        <button class="chip ${feedView.filter === 'liked' ? 'is-active' : ''}" data-feed-filter="liked">Понравившиеся</button>
+      </div>
+    </div>
     ${
-      tracks.length
-        ? `<div class="feed-list">${tracks.map(feedItem).join('')}</div>`
-        : emptyState({
-            iconName: 'globe',
-            title: 'На площадке пока тихо',
-            text: 'Загрузите трек или опубликуйте уже имеющийся — он появится здесь и будет доступен всем.',
-            actionLabel: 'Загрузить и опубликовать',
-            actionAttr: 'data-feed-empty-upload'
-          })
+      shown.length
+        ? `<div class="feed-list">${shown.map((track) => feedItem(track, tracks.indexOf(track))).join('')}</div>`
+        : tracks.length
+          ? `<p class="note">Под этот фильтр ничего не подошло.</p>`
+          : emptyState({
+              iconName: 'globe',
+              title: 'На площадке пока тихо',
+              text: 'Загрузите трек или опубликуйте уже имеющийся — он появится здесь и будет доступен всем.',
+              actionLabel: 'Загрузить и опубликовать',
+              actionAttr: 'data-feed-empty-upload'
+            })
     }
   </div>`;
+
+  const sort = root.querySelector('[data-feed-sort]');
+  sort.addEventListener('change', () => {
+    feedView.sort = sort.value;
+    renderFeed(root);
+  });
+  root.querySelectorAll('[data-feed-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      feedView.filter = button.dataset.feedFilter;
+      renderFeed(root);
+    });
+  });
 
   const reload = () => renderFeed(root);
 
@@ -148,6 +256,17 @@ export async function renderFeed(root) {
       event.stopPropagation();
       openAddToPlaylist(track);
     });
+    const commentsButton = element.querySelector('[data-feed-comments]');
+    if (commentsButton) {
+      commentsButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openComments(track, (count) => {
+          track.comments = count;
+          const label = commentsButton.querySelector('.feed-item__count');
+          if (label) label.textContent = String(count);
+        });
+      });
+    }
     const like = element.querySelector('[data-feed-like]');
     like.addEventListener('click', async (event) => {
       event.stopPropagation();

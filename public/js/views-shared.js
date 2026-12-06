@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import {
   art,
+  copyText,
   esc,
   fmtTime,
   fmtLongTime,
@@ -25,7 +26,7 @@ export function playTracks(tracks, index, context = {}) {
   const track = tracks[index];
   if (!track) return;
   if (!api.streamUrl(track)) {
-    toast('Этот источник не отдаёт аудио — откройте трек в сервисе', 'error');
+    toast(`Этот источник не отдаёт аудио в Volna — откройте трек в ${sourceName(track)}`, 'error');
     return;
   }
   const started = player.setQueue(tracks, index, context);
@@ -58,6 +59,10 @@ export function bindCards(scope, tracks, context = {}) {
       if (event.target.closest('[data-card-menu]')) return;
       playTracks(tracks, index, context);
     });
+    el.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      openTrackMenu(track, event.clientX, event.clientY, context);
+    });
     const menu = el.querySelector('[data-card-menu]');
     if (menu) {
       menu.addEventListener('click', (event) => {
@@ -75,8 +80,12 @@ export function trackRow(track, index, options = {}) {
   const number = options.number != null ? options.number : index + 1;
   const duration = track.duration ? fmtTime(track.duration) : '';
   const album = options.showAlbum === false ? '' : `<div class="track__album" title="${esc(track.album || '')}">${esc(track.album || '')}</div>`;
+  const select = options.selectable
+    ? `<input class="track__select" type="checkbox" data-select aria-label="Выбрать «${esc(track.title)}»">`
+    : '';
   return `<div class="track ${current ? 'is-current' : ''}" data-row="${index}" data-track-id="${esc(track.id)}" data-index="${esc(number)}">
     <div class="track__num">
+      ${select}
       <span class="track__num-inner">${current ? '<span class="track__eq"><i></i><i></i><i></i></span>' : esc(number)}</span>
       <button class="track__play" data-act="play" aria-label="Играть">${icon('play')}</button>
     </div>
@@ -104,8 +113,23 @@ export function bindTracks(scope, tracks, context = {}) {
     const track = tracks[index];
     if (!track) return;
     row.addEventListener('click', (event) => {
-      if (event.target.closest('button')) return;
+      if (event.target.closest('button, input')) return;
       playTracks(tracks, index, context);
+    });
+    row.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      openTrackMenu(track, event.clientX, event.clientY, context);
+    });
+    row.addEventListener('dragstart', (event) => {
+      if (!event.dataTransfer) return;
+      event.dataTransfer.effectAllowed = 'copy';
+      event.dataTransfer.setData('application/x-volna-track', JSON.stringify(track));
+      event.dataTransfer.setData('text/plain', `${track.artist} — ${track.title}`);
+    });
+    row.addEventListener('auxclick', (event) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      player.addToQueue(track);
     });
     row.querySelectorAll('[data-act]').forEach((button) => {
       button.addEventListener('click', async (event) => {
@@ -136,8 +160,30 @@ export function openTrackMenu(track, x, y, context = {}) {
     { key: 'playlist', label: 'Добавить в плейлист', icon: 'folder', action: () => openAddToPlaylist(track) }
   ];
   if (!playable) items[0].label = 'Источник недоступен';
+  if (!playable) {
+    items.push({
+      key: 'elsewhere',
+      label: 'Найти в других сервисах',
+      icon: 'search',
+      action: () => {
+        location.hash = `#/search?q=${encodeURIComponent(`${track.artist} ${track.title}`)}`;
+      }
+    });
+  }
   if (track.page) {
     items.push('-', { key: 'open', label: `Открыть в ${sourceName(track)}`, icon: 'external', action: () => api.external(track.page) });
+    items.push({ key: 'copy-link', label: 'Скопировать ссылку', icon: 'link', action: () => copyText(track.page) });
+  }
+  if (player.resumePositionFor(track)) {
+    items.push({
+      key: 'restart',
+      label: 'Начать сначала',
+      icon: 'refresh',
+      action: () => {
+        player.forgetPosition(track);
+        player.seekTo(0);
+      }
+    });
   }
   items.push({
     key: 'copy',

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { debounce, esc, icon, skeletonRows, toast } from './ui.js';
+import { copyText, debounce, esc, icon, skeletonRows, toast } from './ui.js';
 import { bindTracks, playTracks, trackRow } from './views-shared.js';
 import { isLiked, loadProviders, openAddToPlaylist, sourceShort, state, toggleLike } from './state.js';
 
@@ -53,6 +53,17 @@ function clearHistory() {
   }
 }
 
+function removeHistory(value) {
+  const next = loadHistory().filter((item) => item !== value);
+  try {
+    if (next.length) localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    else localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
 function loadSources() {
   try {
     const stored = JSON.parse(localStorage.getItem('volna.sources') || 'null');
@@ -84,6 +95,7 @@ export async function renderSearch(root, params) {
         <button class="searchbox__clear" id="searchClear" hidden aria-label="Очистить">${icon('x')}</button>
         <span class="searchbox__kbd">Enter</span>
       </label>
+      <div class="search-suggestions" id="searchSuggestions" hidden></div>
       <div class="chips" id="sourceChips"></div>
     </div>
     <div id="searchBody"></div>
@@ -130,6 +142,34 @@ export async function renderSearch(root, params) {
     });
   };
 
+  const suggestions = root.querySelector('#searchSuggestions');
+  const paintSuggestions = () => {
+    if (!suggestions) return;
+    const value = input.value.trim().toLowerCase();
+    const items = loadHistory()
+      .filter((item) => !value || item.toLowerCase().includes(value))
+      .slice(0, 6);
+    if (!items.length) {
+      suggestions.hidden = true;
+      suggestions.innerHTML = '';
+      return;
+    }
+    suggestions.innerHTML = items
+      .map(
+        (item) => `<button class="search-suggestions__item" data-suggestion="${esc(item)}">${icon('clock')}<span>${esc(item)}</span>${icon('arrowRight')}</button>`
+      )
+      .join('');
+    suggestions.hidden = false;
+    suggestions.querySelectorAll('[data-suggestion]').forEach((button) => {
+      button.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+        input.value = button.dataset.suggestion;
+        runSearch(input.value.trim(), true);
+        suggestions.hidden = true;
+      });
+    });
+  };
+
   const setGenres = () => {
     const history = loadHistory();
     body.innerHTML = `${history.length ? `<div class="search-history">
@@ -140,7 +180,7 @@ export async function renderSearch(root, params) {
         <div class="chips">
           ${history
             .map(
-              (value) => `<button class="chip search-history__chip" data-history="${esc(value)}">${icon('clock')}${esc(value)}</button>`
+              (value) => `<span class="search-history__item"><button class="chip search-history__chip" data-history="${esc(value)}">${icon('clock')}${esc(value)}</button><button class="search-history__remove" data-history-remove="${esc(value)}" aria-label="Удалить запрос «${esc(value)}»">${icon('x')}</button></span>`
             )
             .join('')}
         </div>
@@ -166,6 +206,12 @@ export async function renderSearch(root, params) {
         clear.hidden = false;
         currentQuery = button.dataset.history;
         runSearch(currentQuery, true);
+      });
+    });
+    body.querySelectorAll('[data-history-remove]').forEach((button) => {
+      button.addEventListener('click', () => {
+        removeHistory(button.dataset.historyRemove);
+        setGenres();
       });
     });
     const clearButton = body.querySelector('[data-history-clear]');
@@ -203,15 +249,94 @@ export async function renderSearch(root, params) {
     }
   };
 
+  let lastTracks = [];
+  let lastErrors = [];
+  const resultView = { source: 'all', sort: 'relevance', explicit: 'all' };
+
+  const filteredTracks = () => {
+    let list = lastTracks.map((track, index) => ({ track, index }));
+    if (resultView.source !== 'all') list = list.filter(({ track }) => track.source === resultView.source);
+    if (resultView.explicit === 'clean') list = list.filter(({ track }) => !track.explicit);
+    if (resultView.explicit === 'explicit') list = list.filter(({ track }) => Boolean(track.explicit));
+    if (resultView.sort === 'title') list = [...list].sort((a, b) => String(a.track.title).localeCompare(String(b.track.title), 'ru'));
+    if (resultView.sort === 'artist') list = [...list].sort((a, b) => String(a.track.artist).localeCompare(String(b.track.artist), 'ru'));
+    if (resultView.sort === 'duration') list = [...list].sort((a, b) => (Number(a.track.duration) || 0) - (Number(b.track.duration) || 0));
+    return list.map(({ track }) => track);
+  };
+
   const paintResults = (data) => {
-    const tracks = data.tracks || [];
-    if (!tracks.length) {
+    lastTracks = data.tracks || [];
+    lastErrors = (data.errors || []).filter((e) => e.message);
+    resultView.source = 'all';
+    resultView.sort = 'relevance';
+    resultView.explicit = 'all';
+    if (!lastTracks.length) {
       body.innerHTML = `<div class="empty">${icon('search')}<h3>Ничего не нашлось</h3><p>Попробуйте другое написание или подключите дополнительные сервисы. Mixcloud доступен только для поиска — без воспроизведения.</p></div>`;
       return;
     }
-    const best = tracks[0];
+    renderResults();
+  };
+
+  const bindResultFilters = () => {
+    body.querySelectorAll('[data-result-source]').forEach((button) => {
+      button.addEventListener('click', () => {
+        resultView.source = button.dataset.resultSource;
+        renderResults();
+      });
+    });
+    const sort = body.querySelector('[data-result-sort]');
+    if (sort) {
+      sort.addEventListener('change', () => {
+        resultView.sort = sort.value;
+        renderResults();
+      });
+    }
+    const explicit = body.querySelector('[data-result-explicit]');
+    if (explicit) {
+      explicit.addEventListener('change', () => {
+        resultView.explicit = explicit.value;
+        renderResults();
+      });
+    }
+    const copy = body.querySelector('[data-search-copy]');
+    if (copy) {
+      copy.addEventListener('click', () => {
+        copyText(`${location.origin}${location.pathname}#/search?q=${encodeURIComponent(currentQuery)}`);
+      });
+    }
+  };
+
+  const bindResultsKeyboard = () => {
+    const rows = [...body.querySelectorAll('.track[data-row]')];
+    rows.forEach((row, index) => {
+      row.tabIndex = 0;
+      row.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          row.click();
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          (rows[index + 1] || rows[0]).focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (index === 0) input.focus();
+          else rows[index - 1].focus();
+        } else if (event.key === 'Escape') {
+          input.focus();
+        }
+      });
+    });
+  };
+
+  const renderResults = () => {
+    if (!lastTracks.length) return;
+    const best = lastTracks[0];
     const cover = api.cover(best, 500);
-    const errors = (data.errors || []).filter((e) => e.message);
+    const counts = new Map();
+    lastTracks.forEach((track) => counts.set(track.source, (counts.get(track.source) || 0) + 1));
+    const visible = filteredTracks();
+    const sortOption = (value, label) => `<option value="${value}" ${resultView.sort === value ? 'selected' : ''}>${label}</option>`;
+    const explicitOption = (value, label) => `<option value="${value}" ${resultView.explicit === value ? 'selected' : ''}>${label}</option>`;
     body.innerHTML = `<div class="page-enter">
       <div class="result-best">
         <div class="result-best__art">${cover ? `<img src="${esc(cover)}" alt="">` : icon('music')}</div>
@@ -227,19 +352,44 @@ export async function renderSearch(root, params) {
         </div>
       </div>
       <div class="section-head" style="margin-top:0">
-        <div><div class="section-title">Треки</div><div class="section-sub">${tracks.length} результатов · ${esc(currentQuery)}</div></div>
+        <div><div class="section-title">Треки</div><div class="section-sub">${visible.length}${visible.length !== lastTracks.length ? ` из ${lastTracks.length}` : ''} результатов · ${esc(currentQuery)}</div></div>
+        <button class="btn btn--sm btn--ghost" data-search-copy>${icon('copy')} Ссылка на поиск</button>
       </div>
-      <div class="tracklist-head"><span>#</span><span>Трек</span><span>Альбом</span><span>Сервис</span><span>Время</span><span></span></div>
-      <div class="tracklist">${tracks.map((t, i) => trackRow(t, i)).join('')}</div>
-      ${errors.length
-        ? `<div class="note" style="margin-top:14px">Не ответили: ${errors
+      <div class="search-filters">
+        <div class="chips">
+          <button class="chip ${resultView.source === 'all' ? 'is-active' : ''}" data-result-source="all">Все <b>${lastTracks.length}</b></button>
+          ${[...counts.entries()]
+            .map(
+              ([source, count]) => `<button class="chip ${resultView.source === source ? 'is-active' : ''}" data-result-source="${esc(source)}">${esc(sourceShort({ source }))} <b>${count}</b></button>`
+            )
+            .join('')}
+        </div>
+        <div class="search-filters__row">
+          <select data-result-sort aria-label="Сортировка результатов">
+            ${sortOption('relevance', 'По релевантности')}
+            ${sortOption('title', 'По названию')}
+            ${sortOption('artist', 'По исполнителю')}
+            ${sortOption('duration', 'По длительности')}
+          </select>
+          <select data-result-explicit aria-label="Фильтр по возрастному рейтингу">
+            ${explicitOption('all', 'Все треки')}
+            ${explicitOption('clean', 'Без 18+')}
+            ${explicitOption('explicit', 'Только 18+')}
+          </select>
+        </div>
+      </div>
+      ${visible.length
+        ? `<div class="tracklist-head"><span>#</span><span>Трек</span><span>Альбом</span><span>Сервис</span><span>Время</span><span></span></div>
+           <div class="tracklist">${visible.map((t, i) => trackRow(t, i)).join('')}</div>`
+        : `<div class="empty">${icon('search')}<h3>Под фильтры ничего не подошло</h3><p>Сбросьте фильтр или выберите другой источник.</p><button class="btn" data-reset-filters>Сбросить</button></div>`}
+      ${lastErrors.length
+        ? `<div class="note" style="margin-top:14px">Не ответили: ${lastErrors
             .map((e) => `<b>${esc(e.source)}</b>: ${esc(e.message || 'нет ответа')}`)
-            .join('; ')}. ${errors.some((e) => ['spotify', 'youtube', 'vk', 'deezer'].includes(e.source)) ? 'Подключите аккаунт в настройках интеграций.' : 'Попробуйте повторить поиск позже.'} ${errors.some((e) => e.source === 'mixcloud') ? 'Mixcloud доступен только для поиска: воспроизведение может быть недоступно в вашем регионе.' : ''}</div>`
+            .join('; ')}. ${lastErrors.some((e) => ['spotify', 'youtube', 'vk', 'deezer'].includes(e.source)) ? 'Подключите аккаунт в настройках интеграций.' : 'Попробуйте повторить поиск позже.'} ${lastErrors.some((e) => e.source === 'mixcloud') ? 'Mixcloud доступен только для поиска: воспроизведение может быть недоступно в вашем регионе.' : ''}</div>`
         : ''}
     </div>`;
 
-    bindTracks(body, tracks, { title: `Поиск: ${currentQuery}`, type: 'search' });
-    body.querySelector('[data-best-play]').addEventListener('click', () => playTracks(tracks, 0, { title: `Поиск: ${currentQuery}`, type: 'search' }));
+    body.querySelector('[data-best-play]').addEventListener('click', () => playTracks(lastTracks, 0, { title: `Поиск: ${currentQuery}`, type: 'search' }));
     body.querySelector('[data-best-like]').addEventListener('click', async () => {
       const liked = await toggleLike(best);
       const btn = body.querySelector('[data-best-like]');
@@ -247,6 +397,20 @@ export async function renderSearch(root, params) {
       btn.classList.toggle('is-liked', liked);
     });
     body.querySelector('[data-best-add]').addEventListener('click', () => openAddToPlaylist(best));
+    const reset = body.querySelector('[data-reset-filters]');
+    if (reset) {
+      reset.addEventListener('click', () => {
+        resultView.source = 'all';
+        resultView.sort = 'relevance';
+        resultView.explicit = 'all';
+        renderResults();
+      });
+    }
+    bindResultFilters();
+    if (visible.length) {
+      bindTracks(body, visible, { title: `Поиск: ${currentQuery}`, type: 'search' });
+      bindResultsKeyboard();
+    }
   };
 
   paintChips();
@@ -261,9 +425,30 @@ export async function renderSearch(root, params) {
     }
     debounced(input.value.trim());
   });
+  input.addEventListener('focus', paintSuggestions);
+  input.addEventListener('input', paintSuggestions);
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (suggestions) suggestions.hidden = true;
+    }, 120);
+  });
   input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && suggestions && !suggestions.hidden) {
+      suggestions.hidden = true;
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      const first = body.querySelector('.track[data-row]');
+      if (first) {
+        event.preventDefault();
+        suggestions.hidden = true;
+        first.focus();
+        return;
+      }
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
+      if (suggestions) suggestions.hidden = true;
       runSearch(input.value.trim(), true);
     }
   });
