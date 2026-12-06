@@ -1,5 +1,5 @@
 # Volna
-
+![JavaScript](https://img.shields.io/badge/language-JavaScript-f7df1e?logo=javascript&logoColor=black)
 Музыкальное приложение в духе Spotify: единый поиск по сервисам, персональная «Моя волна», плейлисты, загрузка своих файлов, встроенный прокси и кастомный плеер со скоростью Slowed / Normal / Speed.
 
 Работает как настольное приложение на Electron с локальным сервером на `127.0.0.1:45871`.
