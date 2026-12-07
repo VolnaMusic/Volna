@@ -3026,3 +3026,323 @@ button.notif-row { cursor: pointer; }
 }
 .info-row span { color: var(--dim); }
 .info-row b { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+
+/* =========================================================
+   Konata theme — sky-blue hair, pink ribbon, lucky stars
+   ========================================================= */
+body.theme-konata {
+  --accent-ink: #071022;
+  --konata-sky: #8fd8ff;
+  --konata-sky-soft: #c9efff;
+  --konata-pink: #ff9ecb;
+  --konata-navy: #0d1730;
+  --konata-navy-2: #142347;
+  --konata-green: #7ee0a8;
+  --bg: #070d1c;
+  --bg-2: #0d1730;
+  --text: #f2f8ff;
+  --muted: #b7c9e6;
+  --dim: #8197ba;
+  --line: rgba(143, 216, 255, 0.16);
+  --line-strong: rgba(143, 216, 255, 0.3);
+  --panel: rgba(13, 23, 48, var(--panel-alpha));
+  --panel-2: rgba(20, 35, 71, calc(var(--panel-alpha) + 0.14));
+  --panel-solid: #0d1730;
+  --field: rgba(143, 216, 255, 0.08);
+  --glass-hi: rgba(201, 239, 255, 0.12);
+  --glass-line: rgba(143, 216, 255, 0.2);
+  --radius: 20px;
+  --radius-sm: 13px;
+  --radius-lg: 28px;
+  --shadow: 0 24px 70px rgba(3, 8, 22, 0.58);
+}
+
+body.theme-konata ::-webkit-scrollbar-thumb {
+  background: rgba(143, 216, 255, 0.28);
+  background-clip: content-box;
+}
+body.theme-konata ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 158, 203, 0.42);
+  background-clip: content-box;
+}
+
+/* Night-sky backdrop with hair-like light streaks. */
+body.theme-konata .backdrop { background: #060b18; }
+body.theme-konata .backdrop__image {
+  background:
+    radial-gradient(900px 620px at 16% -8%, rgba(143, 216, 255, 0.42), transparent 62%),
+    radial-gradient(760px 620px at 84% 2%, rgba(255, 158, 203, 0.3), transparent 64%),
+    radial-gradient(980px 720px at 50% 116%, rgba(86, 196, 255, 0.18), transparent 70%),
+    linear-gradient(160deg, #14264d 0%, #0a1330 48%, #060a18 100%);
+}
+body.theme-konata .backdrop__image::after {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(116deg, transparent 0 64px, rgba(201, 239, 255, 0.05) 64px 78px, transparent 78px 150px),
+    repeating-linear-gradient(74deg, transparent 0 120px, rgba(255, 158, 203, 0.04) 120px 132px, transparent 132px 260px);
+  mix-blend-mode: screen;
+}
+body.theme-konata .backdrop__shade {
+  background:
+    linear-gradient(180deg, rgba(6, 12, 28, 0.18), rgba(6, 12, 28, 0.5) 60%, rgba(5, 9, 20, 0.88)),
+    radial-gradient(1000px 520px at 50% -20%, rgba(143, 216, 255, 0.08), transparent 70%);
+}
+body.theme-konata .backdrop.has-gradient .backdrop__shade {
+  background:
+    linear-gradient(135deg, rgba(143, 216, 255, 0.22), rgba(255, 158, 203, 0.18)),
+    linear-gradient(180deg, rgba(6, 12, 28, 0.2), rgba(6, 12, 28, 0.52) 60%, rgba(5, 9, 20, 0.9)),
+    radial-gradient(1000px 520px at 50% -20%, rgba(143, 216, 255, 0.1), transparent 70%);
+}
+body.theme-konata .backdrop__shade::before,
+body.theme-konata .backdrop__shade::after {
+  content: "";
+  position: absolute; pointer-events: none;
+  background: linear-gradient(135deg, rgba(143, 216, 255, 0.95), rgba(255, 158, 203, 0.95));
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+body.theme-konata .backdrop__shade::before {
+  width: 220px; height: 220px; right: 7%; top: 9%;
+  opacity: 0.09; filter: blur(1px); transform: rotate(12deg);
+}
+body.theme-konata .backdrop__shade::after {
+  width: 92px; height: 92px; left: 4%; bottom: 18%;
+  opacity: 0.07; transform: rotate(-14deg);
+}
+body.theme-konata .backdrop__orb--a {
+  background: radial-gradient(circle, rgba(143, 216, 255, 0.52), transparent 66%);
+}
+body.theme-konata .backdrop__orb--b {
+  background: radial-gradient(circle, rgba(255, 158, 203, 0.4), transparent 66%);
+}
+body.theme-konata .backdrop__noise {
+  opacity: 0.78;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(1.5px 1.5px at 24px 38px, rgba(255, 255, 255, 0.95) 50%, transparent 51%),
+    radial-gradient(1px 1px at 120px 86px, rgba(201, 239, 255, 0.8) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 206px 148px, rgba(143, 216, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 64px 198px, rgba(255, 158, 203, 0.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 172px 24px, rgba(255, 255, 255, 0.6) 50%, transparent 51%);
+  background-size: 260px 260px;
+  background-repeat: repeat;
+}
+@keyframes konata-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 0.92; }
+}
+body.theme-konata:not(.reduced-motion) .backdrop__noise {
+  animation: konata-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+/* Star-shaped brand mark and sky-to-pink wordmark. */
+body.theme-konata .brand-mark {
+  border-radius: 0;
+  background: linear-gradient(135deg, #c9efff, #8fd8ff 45%, #ff9ecb);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  box-shadow: 0 0 14px rgba(143, 216, 255, 0.8), 0 0 26px rgba(255, 158, 203, 0.35);
+}
+body.theme-konata .titlebar__brand { color: rgba(201, 239, 255, 0.72); }
+body.theme-konata .titlebar__brand span:last-child,
+body.theme-konata .sidebar__brand span:last-child {
+  background: linear-gradient(100deg, #e8faff, #8fd8ff 55%, #ff9ecb);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+body.theme-konata .avatar {
+  background: linear-gradient(135deg, #8fd8ff, #ff9ecb);
+  color: #071022;
+}
+
+/* Frosted navy surfaces with a pink edge of light. */
+body.theme-konata:not(.amoled) .sidebar,
+body.theme-konata:not(.amoled) .panel,
+body.theme-konata:not(.amoled) .glass-panel,
+body.theme-konata:not(.amoled) .stat-card,
+body.theme-konata:not(.amoled) .chat-layout,
+body.theme-konata:not(.amoled) .queue-panel,
+body.theme-konata:not(.amoled) .speed-pop,
+body.theme-konata:not(.amoled) .settings-page,
+body.theme-konata:not(.amoled) .settings-section,
+body.theme-konata:not(.amoled) .theme-card,
+body.theme-konata:not(.amoled) .source-chips,
+body.theme-konata:not(.amoled) .account-list,
+body.theme-konata:not(.amoled) .stats-grid {
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(155deg, rgba(143, 216, 255, 0.1), rgba(143, 216, 255, 0.018) 40%, transparent 70%),
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 158, 203, 0.06), transparent 60%);
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 rgba(201, 239, 255, 0.12), inset 0 0 0 1px rgba(143, 216, 255, 0.04), 0 22px 60px rgba(3, 8, 22, 0.5);
+}
+body.theme-konata:not(.amoled) .main {
+  background-color: rgba(8, 14, 30, 0.5);
+  background-image:
+    linear-gradient(160deg, rgba(143, 216, 255, 0.07), transparent 52%),
+    linear-gradient(180deg, rgba(13, 22, 44, 0.34), rgba(6, 10, 22, 0.6));
+  border-color: rgba(143, 216, 255, 0.13);
+}
+body.theme-konata:not(.amoled) .player {
+  background: linear-gradient(180deg, rgba(143, 216, 255, 0.07), rgba(9, 16, 34, 0.72) 40%, rgba(6, 10, 22, 0.9));
+  border-top-color: rgba(143, 216, 255, 0.2);
+}
+body.theme-konata .player::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(143, 216, 255, 0.75), rgba(255, 158, 203, 0.75), transparent);
+  pointer-events: none;
+}
+body.theme-konata:not(.amoled) .modal {
+  border-color: rgba(143, 216, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(201, 239, 255, 0.12), 0 30px 90px rgba(0, 0, 0, 0.66), 0 0 60px rgba(143, 216, 255, 0.12);
+}
+body.theme-konata .toast { border-left-color: var(--accent-2); }
+
+/* Navigation and list accents. */
+body.theme-konata .nav-item.is-active,
+body.theme-konata .side-link.is-active {
+  background-color: rgba(143, 216, 255, 0.12);
+  background-image: linear-gradient(90deg, rgba(143, 216, 255, 0.24), rgba(255, 158, 203, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.26), 0 0 18px rgba(143, 216, 255, 0.14);
+  text-shadow: 0 0 14px rgba(143, 216, 255, 0.35);
+}
+body.theme-konata .nav-item.is-active::before {
+  width: 4px; height: 18px;
+  background: linear-gradient(180deg, #8fd8ff, #ff9ecb);
+  box-shadow: 0 0 12px rgba(143, 216, 255, 0.85);
+}
+body.theme-konata .nav-item.is-active .nav-spark { color: var(--accent-2); }
+body.theme-konata .nav-item:hover,
+body.theme-konata .side-link:hover { background-color: rgba(143, 216, 255, 0.07); }
+
+body.theme-konata:not(.amoled) .track:hover { background-color: rgba(143, 216, 255, 0.07); }
+body.theme-konata:not(.amoled) .track.is-current {
+  background: linear-gradient(90deg, rgba(143, 216, 255, 0.16), rgba(255, 158, 203, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.18);
+}
+body.theme-konata .track.is-current .track__title { color: #c9efff; }
+body.theme-konata .card__art {
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(3, 8, 22, 0.44);
+}
+body.theme-konata .card:hover .card__art {
+  box-shadow: 0 18px 42px rgba(3, 8, 22, 0.56), 0 0 0 1px rgba(143, 216, 255, 0.24), 0 0 28px rgba(143, 216, 255, 0.16);
+}
+body.theme-konata .card__play {
+  background: linear-gradient(135deg, #c9efff, #8fd8ff 55%, #ff9ecb);
+  color: #071022;
+}
+
+/* Buttons, chips and progress bars: sky-to-ribbon gradient. */
+body.theme-konata .btn {
+  background-color: rgba(143, 216, 255, 0.09);
+  border-color: rgba(143, 216, 255, 0.14);
+}
+body.theme-konata .btn:hover { background-color: rgba(143, 216, 255, 0.16); }
+body.theme-konata .btn--ghost { background-color: transparent; border-color: rgba(143, 216, 255, 0.24); }
+body.theme-konata .btn--accent {
+  background: linear-gradient(135deg, #c9efff, #8fd8ff 55%, #ff9ecb);
+  color: #071022;
+  box-shadow: 0 10px 30px rgba(143, 216, 255, 0.3), 0 0 24px rgba(255, 158, 203, 0.16);
+}
+body.theme-konata .btn--accent:hover {
+  background: linear-gradient(135deg, #e8faff, #a9e6ff 55%, #ffb3d7);
+  box-shadow: 0 14px 36px rgba(143, 216, 255, 0.4);
+}
+body.theme-konata .chip {
+  background-color: rgba(143, 216, 255, 0.08);
+  border-color: rgba(143, 216, 255, 0.08);
+}
+body.theme-konata .chip:hover { background-color: rgba(143, 216, 255, 0.15); }
+body.theme-konata .chip.is-active {
+  background: linear-gradient(135deg, #8fd8ff, #ff9ecb);
+  color: #071022;
+  font-weight: 600;
+}
+body.theme-konata .player__progressFill,
+body.theme-konata .seek__fill {
+  background: linear-gradient(90deg, #8fd8ff, #ff9ecb);
+}
+body.theme-konata .player__progress:hover .player__progressFill,
+body.theme-konata .seek:hover .seek__fill {
+  background: linear-gradient(90deg, #c9efff, #ffb3d7);
+}
+body.theme-konata .player__progress::after,
+body.theme-konata .seek__thumb {
+  background: #ff9ecb;
+  box-shadow: 0 0 10px rgba(255, 158, 203, 0.8);
+}
+body.theme-konata .player__play {
+  background: linear-gradient(135deg, #e8faff, #8fd8ff 52%, #ff9ecb);
+  color: #071022;
+  box-shadow: 0 8px 24px rgba(143, 216, 255, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+body.theme-konata .player__play:hover {
+  background: linear-gradient(135deg, #ffffff, #a9e6ff 52%, #ffb3d7);
+}
+
+/* Hero and settings surfaces. */
+body.theme-konata .wave-hero {
+  border-color: rgba(143, 216, 255, 0.2);
+  background:
+    radial-gradient(700px 300px at 88% 20%, rgba(143, 216, 255, 0.28), transparent 65%),
+    radial-gradient(600px 300px at 10% 100%, rgba(255, 158, 203, 0.18), transparent 70%),
+    linear-gradient(120deg, rgba(18, 32, 64, 0.94), rgba(8, 14, 30, 0.96));
+}
+body.theme-konata .wave-hero__glow { background: rgba(255, 158, 203, 0.28); }
+body.theme-konata .wave-hero__eyebrow svg { color: var(--accent-2); }
+body.theme-konata .greeting__hello em { color: rgba(201, 239, 255, 0.5); }
+body.theme-konata .settings-title svg { color: var(--accent-2); filter: drop-shadow(0 0 8px rgba(255, 158, 203, 0.55)); }
+body.theme-konata .settings-row:hover { background-color: rgba(143, 216, 255, 0.045); }
+body.theme-konata .theme-card.active {
+  border-color: rgba(143, 216, 255, 0.55);
+  background-image: linear-gradient(135deg, rgba(143, 216, 255, 0.14), rgba(255, 158, 203, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.22), 0 0 22px rgba(143, 216, 255, 0.18);
+}
+body .theme-card[data-theme="konata"] { position: relative; overflow: hidden; }
+body .theme-card[data-theme="konata"] .theme-dot {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  box-shadow: 0 0 14px rgba(255, 158, 203, 0.55);
+}
+body .theme-card[data-theme="konata"]::after {
+  content: "✦";
+  position: absolute; right: 8px; top: 5px;
+  color: var(--accent-2);
+  font-size: 10px;
+  opacity: 0.9;
+}
+body.theme-konata .page-title::after {
+  content: "✦";
+  display: inline-block;
+  margin-left: 0.16em;
+  font-size: 0.4em;
+  color: var(--accent-2);
+  vertical-align: top;
+  text-shadow: 0 0 12px rgba(255, 158, 203, 0.7);
+}
+
+/* Original chibi mascot, shown on the home greeting. */
+body.theme-konata .greeting { position: relative; padding-right: 180px; }
+body.theme-konata .greeting::after {
+  content: "";
+  position: absolute; right: 0; top: -14px;
+  width: 172px; height: 202px;
+  background: url("/assets/konata.svg") center top / contain no-repeat;
+  filter: drop-shadow(0 18px 28px rgba(4, 10, 26, 0.4));
+  pointer-events: none;
+}
+@keyframes konata-bob {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-8px) rotate(1deg); }
+}
+body.theme-konata:not(.reduced-motion) .greeting::after {
+  animation: konata-bob 5.5s ease-in-out infinite alternate;
+}
+@media (max-width: 1120px) {
+  body.theme-konata .greeting { padding-right: 0; }
+  body.theme-konata .greeting::after { display: none; }
+}
+body.theme-konata.reduced-motion .greeting::after,
+body.theme-konata.reduced-motion .backdrop__noise { animation: none !important; }

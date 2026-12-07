@@ -1,6 +1,6 @@
 {
   "name": "volna-music",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Volna — музыкальная площадка с поиском по сервисам, своей волной и плеером",
   "author": {
@@ -94,7 +94,10 @@
       "artifactName": "Volna-Portable-${version}.${ext}"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "icon": "build/icon.png",
       "category": "Audio",
       "maintainer": "Volna <support@volna.app>",

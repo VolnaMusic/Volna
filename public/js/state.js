@@ -15,7 +15,8 @@ const THEMES = {
   cocoa: { accent: '#c98b5e', accent2: '#f0c9a0', rgb: '201,139,94' },
   aurora: { accent: '#2dd4bf', accent2: '#60a5fa', rgb: '45,212,191' },
   cyber: { accent: '#ff2bd6', accent2: '#22d3ee', rgb: '255,43,214' },
-  ultraviolet: { accent: '#8b5cf6', accent2: '#ec4899', rgb: '139,92,246' }
+  ultraviolet: { accent: '#8b5cf6', accent2: '#ec4899', rgb: '139,92,246' },
+  konata: { accent: '#8fd8ff', accent2: '#ff9ecb', rgb: '143,216,255' }
 };
 
 const FONTS = {
@@ -34,7 +35,7 @@ const FONTS = {
 };
 
 const DEFAULT_SETTINGS = {
-  theme: 'crimson',
+  theme: 'konata',
   font: 'system',
   backgroundUrl: '',
   blur: 26,
@@ -152,7 +153,7 @@ export function fontList() {
 export function applySettings(settings = state.settings) {
   state.settings = { ...DEFAULT_SETTINGS, ...settings };
   const root = document.documentElement;
-  const theme = THEMES[state.settings.theme] || THEMES.crimson;
+  const theme = THEMES[state.settings.theme] || THEMES.konata;
   const custom = /^#?[\da-f]{6}$/i.test(String(state.settings.accentColor || '').trim())
     ? String(state.settings.accentColor).trim().replace(/^#?/, '#')
     : '';
@@ -174,6 +175,7 @@ export function applySettings(settings = state.settings) {
   document.body.classList.toggle('reduced-motion', Boolean(state.settings.reducedMotion));
   document.body.classList.toggle('amoled', Boolean(state.settings.amoled));
   document.body.classList.toggle('disco-mode', Boolean(state.settings.funMode));
+  document.body.classList.toggle('theme-konata', state.settings.theme === 'konata');
   localStorage.setItem('volna.settings', JSON.stringify(state.settings));
   api.useProxy = state.settings.proxyStreams !== false;
   updateBackdrop();

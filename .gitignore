@@ -26,3 +26,6 @@ certs/
 *.bak
 .DS_Store
 Thumbs.db
+
+# �������� ���������� �������� ��� ��������
+tmp-shots/
