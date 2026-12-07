@@ -3329,7 +3329,7 @@ body.theme-konata .greeting::after {
   content: "";
   position: absolute; right: 0; top: -14px;
   width: 172px; height: 202px;
-  background: url("/assets/konata.svg") center top / contain no-repeat;
+  background: url("/assets/konata.png") center top / contain no-repeat;
   filter: drop-shadow(0 18px 28px rgba(4, 10, 26, 0.4));
   pointer-events: none;
 }
