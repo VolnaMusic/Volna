@@ -197,6 +197,14 @@ export function openTrackMenu(track, x, y, context = {}) {
   if (context && typeof context.onDeleteUpload === 'function' && track.source === 'local') {
     items.push('-', { key: 'delete', label: 'Удалить загрузку', icon: 'trash', danger: true, action: () => context.onDeleteUpload(track) });
   }
+  // mods hook
+  try {
+    const w = window.__volnaMods;
+    if (w && typeof w.trackMenuItems === 'function') {
+      const extra = w.trackMenuItems(track, context) || [];
+      if (extra.length) items.push('-', ...extra);
+    }
+  } catch {}
   openMenu(items, x, y);
 }
 

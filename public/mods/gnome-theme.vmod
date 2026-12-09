@@ -1,0 +1,20 @@
+{
+  "format": "volna-mod",
+  "id": "gnome-theme",
+  "name": "GNOME (Adwaita Dark)",
+  "version": "1.0.0",
+  "author": "Volna",
+  "description": "Тема в стиле Linux GNOME / Adwaita Dark: тёмно-серые поверхности, синий акцент и спокойные скругления.",
+  "theme": {
+    "vars": {
+      "--accent": "#3584e4",
+      "--accent-2": "#62a0ea",
+      "--accent-rgb": "53,132,228",
+      "--accent-ink": "#ffffff",
+      "--panel-alpha": "0.94",
+      "--blur": "0px"
+    }
+  },
+  "css": "/* GNOME Adwaita Dark theme mod */\nbody.mod-theme-gnome-theme { --bg: #1e1e1e; --bg-elev: #242424; --surface: #303030; background: #1e1e1e !important; }\nbody.mod-theme-gnome-theme .backdrop__image { opacity: 0.12 !important; filter: saturate(0.2) brightness(0.5) !important; }\nbody.mod-theme-gnome-theme .backdrop__shade { background: rgba(30,30,30,0.72) !important; }\nbody.mod-theme-gnome-theme .backdrop__orb, body.mod-theme-gnome-theme .backdrop__noise { opacity: 0.15 !important; }\nbody.mod-theme-gnome-theme .sidebar { background: #242424 !important; border-right: 1px solid rgba(255,255,255,0.08) !important; backdrop-filter: none !important; }\nbody.mod-theme-gnome-theme .titlebar { background: #303030 !important; border-bottom: 1px solid rgba(0,0,0,0.4) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }\nbody.mod-theme-gnome-theme .player { background: #2a2a2a !important; border-top: 1px solid rgba(255,255,255,0.08) !important; backdrop-filter: none !important; }\nbody.mod-theme-gnome-theme .main, body.mod-theme-gnome-theme .page { background: transparent !important; }\nbody.mod-theme-gnome-theme .nav-item.is-active { background: rgba(255,255,255,0.12) !important; color: #fff !important; }\nbody.mod-theme-gnome-theme .nav-item:hover { background: rgba(255,255,255,0.08) !important; }\nbody.mod-theme-gnome-theme .btn--accent, body.mod-theme-gnome-theme .player__play { background: #3584e4 !important; color: #fff !important; border-color: #1c71d8 !important; box-shadow: none !important; }\nbody.mod-theme-gnome-theme .btn--accent:hover, body.mod-theme-gnome-theme .player__play:hover { background: #4990e7 !important; }\nbody.mod-theme-gnome-theme .btn, body.mod-theme-gnome-theme .btn--ghost { background: #3a3a3a !important; border: 1px solid rgba(255,255,255,0.12) !important; color: #fff !important; box-shadow: none !important; }\nbody.mod-theme-gnome-theme .btn:hover, body.mod-theme-gnome-theme .btn--ghost:hover { background: #454545 !important; }\nbody.mod-theme-gnome-theme .card, body.mod-theme-gnome-theme .track:hover, body.mod-theme-gnome-theme .track.is-current, body.mod-theme-gnome-theme .settings-section, body.mod-theme-gnome-theme .modal, body.mod-theme-gnome-theme .menu, body.mod-theme-gnome-theme .account-row, body.mod-theme-gnome-theme .token-row, body.mod-theme-gnome-theme .stat-card { background-color: #383838 !important; border-color: rgba(255,255,255,0.1) !important; box-shadow: none !important; }\nbody.mod-theme-gnome-theme .card { background: #303030 !important; }\nbody.mod-theme-gnome-theme input:not([type='checkbox']):not([type='range']):not([type='file']), body.mod-theme-gnome-theme select, body.mod-theme-gnome-theme textarea { background: #1e1e1e !important; border: 1px solid rgba(255,255,255,0.16) !important; color: #fff !important; }\nbody.mod-theme-gnome-theme .brand-mark { background: #3584e4 !important; box-shadow: none !important; }\nbody.mod-theme-gnome-theme .seek__fill, body.mod-theme-gnome-theme .player__progressFill, body.mod-theme-gnome-theme .volume__fill { background: #3584e4 !important; }\nbody.mod-theme-gnome-theme .chip.is-active, body.mod-theme-gnome-theme .tag.is-active { background: #3584e4 !important; color: #fff !important; }\nbody.mod-theme-gnome-theme .sidebar__search { background: #3a3a3a !important; border-color: rgba(255,255,255,0.1) !important; }",
+  "features": {}
+}

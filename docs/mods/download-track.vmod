@@ -1,0 +1,12 @@
+{
+  "format": "volna-mod",
+  "id": "download-track",
+  "name": "Скачивание треков",
+  "version": "1.0.0",
+  "author": "Volna",
+  "description": "Добавляет пункт «Скачать трек» в меню трека (ПКМ / кнопка «ещё»). Сохраняет аудио на устройство.",
+  "features": {
+    "download-track": true
+  },
+  "css": "/* download-track mod: enables track download menu action */"
+}

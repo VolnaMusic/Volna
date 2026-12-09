@@ -1,0 +1,26 @@
+[
+  {
+    "id": "custom-cursor",
+    "name": "Кастомный курсор",
+    "version": "1.0.0",
+    "author": "Volna",
+    "description": "Неоновый курсор Volna (розовый указатель) — заменяет стандартную мышь в приложении.",
+    "file": "mods/custom-cursor.vmod"
+  },
+  {
+    "id": "gnome-theme",
+    "name": "GNOME (Adwaita Dark)",
+    "version": "1.0.0",
+    "author": "Volna",
+    "description": "Тема в стиле Linux GNOME / Adwaita Dark: тёмно-серые поверхности, синий акцент и спокойные скругления.",
+    "file": "mods/gnome-theme.vmod"
+  },
+  {
+    "id": "download-track",
+    "name": "Скачивание треков",
+    "version": "1.0.0",
+    "author": "Volna",
+    "description": "Добавляет пункт «Скачать трек» в меню трека (ПКМ / три точки). Сохраняет аудио на устройство.",
+    "file": "mods/download-track.vmod"
+  }
+]

@@ -26,6 +26,7 @@ import { openFilePicker, uploadFiles } from './upload.js';
 import { initCommandPalette, openCommandPalette, toggleCommandPalette } from './command-palette.js';
 import { openShortcutHelp } from './shortcuts.js';
 import { initNotifications } from './notifications.js';
+import { initMods } from './mods.js';
 
 let initialized = false;
 let routeToken = 0;
@@ -633,4 +634,5 @@ function handleKeys(event) {
 
 initTitlebar();
 applySettings(state.settings);
+initMods();
 bootstrap();

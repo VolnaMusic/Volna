@@ -781,3 +781,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* MODS (site) */
+.mods-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 28px; }
+.mod-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 26px; display: flex; flex-direction: column; align-items: flex-start; }
+.mod-card__icon { width: 48px; height: 48px; border-radius: 14px; display:flex; align-items:center; justify-content:center; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.08); }
+.mod-card__icon--pink { color: #ff7a9a; background: rgba(255,45,85,0.12); border-color: rgba(255,45,85,0.2); }
+.mod-card__icon--blue { color: #78aeed; background: rgba(53,132,228,0.12); border-color: rgba(53,132,228,0.2); }
+.mod-card__icon--green { color: #7ee2a8; background: rgba(46,204,113,0.12); border-color: rgba(46,204,113,0.2); }
+.mod-card__meta { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #aeb0bb; margin-bottom: 10px; }
+.mod-card__title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 10px; }
+.mod-card__text { font-size: 15px; line-height: 1.75; color: var(--muted); margin-bottom: 20px; }
+.mod-card .btn { margin-top: auto; }
+.mods-how { background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 18px; padding: 24px 26px; max-width: 860px; margin: 0 auto; }
+.mods-how__title { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+.mods-how__steps { margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.9; }
+.mods-how__steps code { color: #ffd0da; }
+@media (max-width: 980px) { .mods-grid { grid-template-columns: 1fr; } }

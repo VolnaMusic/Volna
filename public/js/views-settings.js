@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { player } from './player.js';
 import { confirmDialog, esc, icon, openModal, toast } from './ui.js';
 import { applySettings, emit, fontList, state, themeList } from './state.js';
+import { mods, installModFile, exportModFile } from './mods.js';
 
 const THEMES = themeList();
 const FONTS = fontList();
@@ -215,6 +216,18 @@ export function renderSettings(container) {
           <button class="btn btn--sm btn--ghost" data-reset-appearance>Сбросить оформление</button>
         </div>
       </section>
+      <section class="settings-section" id="modsSection">
+        <h2 class="settings-title">${icon('puzzle')} Моды</h2>
+        <p class="muted">Моды Volna используют формат <code>.vmod</code>. Они могут менять оформление (темы, курсор, стили) и включать безопасные функции. JavaScript из модов не выполняется.</p>
+        <div class="settings-actions">
+          <label class="btn btn--sm" style="cursor:pointer">
+            ${icon('plus')} Установить .vmod
+            <input type="file" accept=".vmod,application/json" data-mod-install hidden>
+          </label>
+          <a class="btn btn--sm btn--ghost" href="https://volnamusic.github.io/Volna/#mods" target="_blank" rel="noopener">${icon('external')} Каталог модов</a>
+        </div>
+        <div class="mods-list" data-mods-list></div>
+      </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('info')} О приложении</h2>
         <p class="muted">Volna 1.0.6 · Electron · Windows и Linux</p>
@@ -351,6 +364,59 @@ export function renderSettings(container) {
   });
 
   loadStats(container.querySelector('.stats-grid'));
+  bindModsSection(container);
+}
+
+function bindModsSection(container) {
+  const listHost = container.querySelector('[data-mods-list]');
+  const input = container.querySelector('[data-mod-install]');
+  const render = () => {
+    if (!listHost) return;
+    const items = mods.list || [];
+    if (!items.length) {
+      listHost.innerHTML = '<p class="muted" style="padding:8px 0">Моды не установлены. Скачайте .vmod с сайта Volna или установите файл.</p>';
+      return;
+    }
+    listHost.innerHTML = items.map((m) => `
+      <div class="mod-row" data-mod-row="${esc(m.id)}">
+        <div class="mod-row__meta">
+          <div class="mod-row__name">${esc(m.name)} <span class="muted">v${esc(m.version || '1.0.0')}</span></div>
+          <div class="mod-row__desc">${esc(m.description || '')}</div>
+          <div class="mod-row__author muted">${esc(m.author || 'Volna')}${m.features && m.features['download-track'] ? ' · функция: скачать трек' : ''}${m.theme ? ' · тема' : ''}${m.cursor ? ' · курсор' : ''}</div>
+        </div>
+        <div class="mod-row__actions">
+          <label class="switch"><input type="checkbox" data-mod-toggle="${esc(m.id)}" ${m.enabled ? 'checked' : ''}><span></span></label>
+          <button class="btn btn--sm btn--ghost" data-mod-export="${esc(m.id)}" title="Экспорт">${icon('download')}</button>
+          <button class="btn btn--sm btn--ghost" data-mod-remove="${esc(m.id)}" title="Удалить">${icon('trash')}</button>
+        </div>
+      </div>`).join('');
+    listHost.querySelectorAll('[data-mod-toggle]').forEach((el) => el.addEventListener('change', () => {
+      mods.toggle(el.dataset.modToggle, el.checked);
+      render();
+    }));
+    listHost.querySelectorAll('[data-mod-remove]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await confirmDialog({ title: 'Удалить мод?', text: `Мод «${mods.get(btn.dataset.modRemove)?.name || ''}» будет удалён с этого устройства.`, confirm: 'Удалить', danger: true });
+      if (!ok) return;
+      mods.remove(btn.dataset.modRemove);
+      render();
+    }));
+    listHost.querySelectorAll('[data-mod-export]').forEach((btn) => btn.addEventListener('click', () => {
+      const mod = mods.get(btn.dataset.modExport);
+      if (mod) exportModFile(mod);
+    }));
+  };
+  if (input) input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      await installModFile(file);
+      render();
+    } catch (err) {
+      toast(err.message || 'Не удалось установить мод', 'error');
+    }
+  });
+  render();
 }
 
 function openExternalUrl(url) {
