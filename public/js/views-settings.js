@@ -41,7 +41,7 @@ const THEME_LABELS = {
   crimson: 'Малиновый', violet: 'Фиолетовый', emerald: 'Изумруд', amber: 'Янтарь',
   ocean: 'Океан', mono: 'Монохром', sunset: 'Закат', neon: 'Неон', rose: 'Розовый',
   ice: 'Лёд', cocoa: 'Какао', aurora: 'Аврора', cyber: 'Кибер', ultraviolet: 'Ультрафиолет',
-  konata: 'Коната'
+  konata: 'Коната', miyuki: 'Миюки', tsukasa: 'Цукаса', kagami: 'Кагами'
 };
 
 const FONT_LABELS = { system: 'Системный', mono: 'Моно', grotesk: 'Гротеск' };
@@ -143,7 +143,7 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('palette')} Оформление</h2>
-        <p class="muted">Стеклянные панели, мягкое свечение и анимированный фон. Тема «Коната» — небесно-голубой, розовый и звёздный мотив.</p>
+        <p class="muted">Стеклянные панели, мягкое свечение и анимированный фон. Аниме-темы «Коната», «Миюки», «Цукаса» и «Кагами» добавляют талисман на главной.</p>
         <div class="theme-grid">${Object.keys(THEMES).map((id) => `<button class="theme-card ${s.theme === id ? 'active' : ''}" data-theme="${esc(id)}"><span class="theme-dot" style="--theme-accent:${esc(THEMES[id].accent)};--theme-accent2:${esc(THEMES[id].accent2)}"></span><span>${esc(THEME_LABELS[id] || id)}</span></button>`).join('')}</div>
         <div class="settings-row"><label>Шрифт</label><select data-setting="font">${Object.keys(FONTS).map((id) => `<option value="${esc(id)}" ${s.font === id ? 'selected' : ''}>${esc(FONT_LABELS[id] || id)}</option>`).join('')}</select></div>
         <div class="settings-row"><label>Фон</label><select data-background-mode>${modes.map(([id, label]) => `<option value="${esc(id)}" ${backgroundMode(s) === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
@@ -217,13 +217,13 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('info')} О приложении</h2>
-        <p class="muted">Volna 1.0.5 · Electron · Windows и Linux</p>
+        <p class="muted">Volna 1.0.6 · Electron · Windows и Linux</p>
         <div class="settings-actions">
           <button class="btn btn--sm btn--ghost" data-whats-new>${icon('sparkles')} Что нового</button>
           <button class="btn btn--sm btn--ghost" data-open-github>${icon('external')} GitHub</button>
         </div>
       </section>
-      <p class="muted version-line">Volna 1.0.5</p>
+      <p class="muted version-line">Volna 1.0.6</p>
     </div>`;
 
   container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {

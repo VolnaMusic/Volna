@@ -6,6 +6,7 @@ const path = require('path');
 
 const BASE = process.env.VOLNA_SMOKE_URL || 'http://127.0.0.1:45871';
 const OUT = process.env.KONATA_SHOT_DIR || path.join(__dirname, '..', 'tmp-shots');
+const THEME = process.env.SHOT_THEME || 'konata';
 
 app.disableHardwareAcceleration();
 
@@ -38,17 +39,17 @@ async function run() {
   await wait(2000);
 
   const reg = await win.webContents.executeJavaScript(`(async () => {
-    const login = 'konata' + Date.now();
+    const login = '${THEME}' + Date.now();
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ login, password: 'secret123', name: 'Konata' })
+      body: JSON.stringify({ login, password: 'secret123', name: '${THEME}' })
     });
     const data = await res.json();
     if (!data.token) return { ok: false, data };
     localStorage.setItem('volna.token', data.token);
     const current = JSON.parse(localStorage.getItem('volna.settings') || '{}');
-    localStorage.setItem('volna.settings', JSON.stringify({ ...current, theme: 'konata', coverBackground: false }));
+    localStorage.setItem('volna.settings', JSON.stringify({ ...current, theme: '${THEME}', coverBackground: false }));
     return { ok: true, login };
   })()`);
   console.log('register', JSON.stringify(reg));
@@ -66,11 +67,10 @@ async function run() {
     greeting: Boolean(document.querySelector('.greeting__hello')),
     mascot: getComputedStyle(document.querySelector('.greeting'), '::after').backgroundImage,
     themeCards: document.querySelectorAll('.theme-card').length,
-    konataCard: Boolean(document.querySelector('[data-theme="konata"]')),
     activeTheme: (document.querySelector('.theme-card.active') || {}).textContent || ''
   }))()`);
   console.log('home', JSON.stringify(home, null, 2));
-  fs.writeFileSync(path.join(OUT, 'konata-home.png'), (await win.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(OUT, `${THEME}-home.png`), (await win.webContents.capturePage()).toPNG());
 
   await win.webContents.executeJavaScript(`location.hash = '#/settings?tab=appearance'`);
   await wait(2200);
@@ -81,14 +81,15 @@ async function run() {
     title: (document.querySelector('.settings-title') || {}).textContent || '',
     cards: document.querySelectorAll('.theme-card').length,
     active: (document.querySelector('.theme-card.active') || {}).textContent || '',
-    starDot: getComputedStyle(document.querySelector('[data-theme="konata"] .theme-dot')).clipPath
+    glyph: getComputedStyle(document.querySelector('[data-theme="${THEME}"]'), '::after').content,
+    labels: [...document.querySelectorAll('.theme-card')].slice(-4).map((el) => el.textContent.trim())
   }))()`);
   console.log('settings', JSON.stringify(settings, null, 2));
-  fs.writeFileSync(path.join(OUT, 'konata-settings.png'), (await win.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(OUT, `${THEME}-settings.png`), (await win.webContents.capturePage()).toPNG());
 
   await win.webContents.executeJavaScript(`location.hash = '#/wave'`);
   await wait(2600);
-  fs.writeFileSync(path.join(OUT, 'konata-wave.png'), (await win.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(OUT, `${THEME}-wave.png`), (await win.webContents.capturePage()).toPNG());
 
   console.log('errors', JSON.stringify(errors));
   app.quit();

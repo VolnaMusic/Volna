@@ -3028,77 +3028,177 @@ button.notif-row { cursor: pointer; }
 .info-row b { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 
 /* =========================================================
-   Konata theme — sky-blue hair, pink ribbon, lucky stars
+   Anime themes — Konata, Miyuki, Tsukasa, Kagami
    ========================================================= */
-body.theme-konata {
+
+/* Shared skin: night-glass surfaces, gradient accents and mascot. */
+body.theme-konata,
+body.theme-miyuki,
+body.theme-tsukasa,
+body.theme-kagami {
   --accent-ink: #071022;
-  --konata-sky: #8fd8ff;
-  --konata-sky-soft: #c9efff;
-  --konata-pink: #ff9ecb;
-  --konata-navy: #0d1730;
-  --konata-navy-2: #142347;
-  --konata-green: #7ee0a8;
   --bg: #070d1c;
-  --bg-2: #0d1730;
+  --bg-2: var(--an-panel-solid);
   --text: #f2f8ff;
   --muted: #b7c9e6;
   --dim: #8197ba;
-  --line: rgba(143, 216, 255, 0.16);
-  --line-strong: rgba(143, 216, 255, 0.3);
-  --panel: rgba(13, 23, 48, var(--panel-alpha));
-  --panel-2: rgba(20, 35, 71, calc(var(--panel-alpha) + 0.14));
-  --panel-solid: #0d1730;
-  --field: rgba(143, 216, 255, 0.08);
-  --glass-hi: rgba(201, 239, 255, 0.12);
-  --glass-line: rgba(143, 216, 255, 0.2);
+  --line: rgba(var(--an-a-rgb), 0.16);
+  --line-strong: rgba(var(--an-a-rgb), 0.3);
+  --panel: rgba(var(--an-panel-rgb), var(--panel-alpha));
+  --panel-2: rgba(var(--an-panel-2-rgb), calc(var(--panel-alpha) + 0.14));
+  --panel-solid: var(--an-panel-solid);
+  --field: rgba(var(--an-a-rgb), 0.08);
+  --glass-hi: rgba(var(--an-a-soft-rgb), 0.12);
+  --glass-line: rgba(var(--an-a-rgb), 0.2);
   --radius: 20px;
   --radius-sm: 13px;
   --radius-lg: 28px;
-  --shadow: 0 24px 70px rgba(3, 8, 22, 0.58);
+  --shadow: 0 24px 70px rgba(var(--an-deep-rgb), 0.58);
 }
 
-body.theme-konata ::-webkit-scrollbar-thumb {
-  background: rgba(143, 216, 255, 0.28);
+/* Konata — sky-blue hair, pink ribbon, lucky stars. */
+body.theme-konata {
+  --an-a: #8fd8ff; --an-a-rgb: 143, 216, 255;
+  --an-a-soft: #c9efff; --an-a-soft-rgb: 201, 239, 255;
+  --an-b: #ff9ecb; --an-b-rgb: 255, 158, 203;
+  --an-panel-rgb: 13, 23, 48;
+  --an-panel-2-rgb: 20, 35, 71;
+  --an-panel-solid: #0d1730;
+  --an-hero-1-rgb: 18, 32, 64; --an-hero-2-rgb: 8, 14, 30;
+  --an-player-1-rgb: 9, 16, 34; --an-player-2-rgb: 6, 10, 22;
+  --an-bg-1: #14264d; --an-bg-2: #0a1330; --an-bg-3: #060a18;
+  --an-shade-rgb: 6, 12, 28;
+  --an-deep-rgb: 3, 8, 22;
+  --an-glyph: "✦";
+  --an-mascot: url("/assets/konata.png");
+}
+
+/* Miyuki — pink hair, glasses, coral sailor scarf. */
+body.theme-miyuki {
+  --an-a: #ff9ec3; --an-a-rgb: 255, 158, 195;
+  --an-a-soft: #ffe0ea; --an-a-soft-rgb: 255, 224, 234;
+  --an-b: #ff6688; --an-b-rgb: 255, 102, 136;
+  --an-panel-rgb: 34, 14, 26;
+  --an-panel-2-rgb: 48, 20, 36;
+  --an-panel-solid: #1e0c18;
+  --an-hero-1-rgb: 58, 21, 40; --an-hero-2-rgb: 16, 6, 12;
+  --an-player-1-rgb: 30, 12, 23; --an-player-2-rgb: 12, 4, 9;
+  --an-bg-1: #3a1528; --an-bg-2: #241020; --an-bg-3: #100610;
+  --an-shade-rgb: 16, 6, 12;
+  --an-deep-rgb: 10, 3, 8;
+  --an-glyph: "♡";
+  --an-mascot: url("/assets/miyuki.png");
+}
+
+/* Tsukasa — lavender hair, honey-yellow ribbon, warm afternoon. */
+body.theme-tsukasa {
+  --an-a: #b49cf0; --an-a-rgb: 180, 156, 240;
+  --an-a-soft: #e7ddff; --an-a-soft-rgb: 231, 221, 255;
+  --an-b: #f2dc6a; --an-b-rgb: 242, 220, 106;
+  --an-panel-rgb: 27, 21, 52;
+  --an-panel-2-rgb: 38, 30, 72;
+  --an-panel-solid: #1a1336;
+  --an-hero-1-rgb: 43, 34, 80; --an-hero-2-rgb: 11, 7, 24;
+  --an-player-1-rgb: 23, 18, 44; --an-player-2-rgb: 10, 6, 18;
+  --an-bg-1: #2b2250; --an-bg-2: #191331; --an-bg-3: #0b0718;
+  --an-shade-rgb: 10, 6, 20;
+  --an-deep-rgb: 6, 4, 14;
+  --an-glyph: "✿";
+  --an-mascot: url("/assets/tsukasa.png");
+}
+
+/* Kagami — violet twintails, brown ribbons, twin beams. */
+body.theme-kagami {
+  --an-a: #a78bfa; --an-a-rgb: 167, 139, 250;
+  --an-a-soft: #e2d6ff; --an-a-soft-rgb: 226, 214, 255;
+  --an-b: #d8a077; --an-b-rgb: 216, 160, 119;
+  --an-panel-rgb: 26, 16, 44;
+  --an-panel-2-rgb: 36, 23, 60;
+  --an-panel-solid: #1a0f30;
+  --an-hero-1-rgb: 42, 21, 68; --an-hero-2-rgb: 9, 4, 18;
+  --an-player-1-rgb: 22, 13, 38; --an-player-2-rgb: 8, 3, 14;
+  --an-bg-1: #2a1544; --an-bg-2: #170d2b; --an-bg-3: #090412;
+  --an-shade-rgb: 9, 4, 18;
+  --an-deep-rgb: 5, 2, 12;
+  --an-glyph: "❖";
+  --an-mascot: url("/assets/kagami.png");
+}
+
+body.theme-konata ::-webkit-scrollbar-thumb,
+body.theme-miyuki ::-webkit-scrollbar-thumb,
+body.theme-tsukasa ::-webkit-scrollbar-thumb,
+body.theme-kagami ::-webkit-scrollbar-thumb {
+  background: rgba(var(--an-a-rgb), 0.28);
   background-clip: content-box;
 }
-body.theme-konata ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 158, 203, 0.42);
+body.theme-konata ::-webkit-scrollbar-thumb:hover,
+body.theme-miyuki ::-webkit-scrollbar-thumb:hover,
+body.theme-tsukasa ::-webkit-scrollbar-thumb:hover,
+body.theme-kagami ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--an-b-rgb), 0.42);
   background-clip: content-box;
 }
 
-/* Night-sky backdrop with hair-like light streaks. */
-body.theme-konata .backdrop { background: #060b18; }
-body.theme-konata .backdrop__image {
+/* Themed night sky with hair-like light streaks. */
+body.anime-theme .backdrop { background: var(--an-bg-3); }
+body.anime-theme .backdrop__image {
   background:
-    radial-gradient(900px 620px at 16% -8%, rgba(143, 216, 255, 0.42), transparent 62%),
-    radial-gradient(760px 620px at 84% 2%, rgba(255, 158, 203, 0.3), transparent 64%),
-    radial-gradient(980px 720px at 50% 116%, rgba(86, 196, 255, 0.18), transparent 70%),
-    linear-gradient(160deg, #14264d 0%, #0a1330 48%, #060a18 100%);
+    radial-gradient(900px 620px at 16% -8%, rgba(var(--an-a-rgb), 0.42), transparent 62%),
+    radial-gradient(760px 620px at 84% 2%, rgba(var(--an-b-rgb), 0.3), transparent 64%),
+    radial-gradient(980px 720px at 50% 116%, rgba(var(--an-a-rgb), 0.18), transparent 70%),
+    linear-gradient(160deg, var(--an-bg-1) 0%, var(--an-bg-2) 48%, var(--an-bg-3) 100%);
 }
-body.theme-konata .backdrop__image::after {
+body.anime-theme .backdrop__image::after {
   content: "";
   position: absolute; inset: 0; pointer-events: none;
   background:
-    repeating-linear-gradient(116deg, transparent 0 64px, rgba(201, 239, 255, 0.05) 64px 78px, transparent 78px 150px),
-    repeating-linear-gradient(74deg, transparent 0 120px, rgba(255, 158, 203, 0.04) 120px 132px, transparent 132px 260px);
+    repeating-linear-gradient(116deg, transparent 0 64px, rgba(var(--an-a-soft-rgb), 0.05) 64px 78px, transparent 78px 150px),
+    repeating-linear-gradient(74deg, transparent 0 120px, rgba(var(--an-b-rgb), 0.04) 120px 132px, transparent 132px 260px);
   mix-blend-mode: screen;
 }
-body.theme-konata .backdrop__shade {
+body.anime-theme .backdrop__shade {
   background:
-    linear-gradient(180deg, rgba(6, 12, 28, 0.18), rgba(6, 12, 28, 0.5) 60%, rgba(5, 9, 20, 0.88)),
-    radial-gradient(1000px 520px at 50% -20%, rgba(143, 216, 255, 0.08), transparent 70%);
+    linear-gradient(180deg, rgba(var(--an-shade-rgb), 0.18), rgba(var(--an-shade-rgb), 0.5) 60%, rgba(var(--an-shade-rgb), 0.88)),
+    radial-gradient(1000px 520px at 50% -20%, rgba(var(--an-a-rgb), 0.08), transparent 70%);
 }
-body.theme-konata .backdrop.has-gradient .backdrop__shade {
+body.anime-theme .backdrop.has-gradient .backdrop__shade {
   background:
-    linear-gradient(135deg, rgba(143, 216, 255, 0.22), rgba(255, 158, 203, 0.18)),
-    linear-gradient(180deg, rgba(6, 12, 28, 0.2), rgba(6, 12, 28, 0.52) 60%, rgba(5, 9, 20, 0.9)),
-    radial-gradient(1000px 520px at 50% -20%, rgba(143, 216, 255, 0.1), transparent 70%);
+    linear-gradient(135deg, rgba(var(--an-a-rgb), 0.22), rgba(var(--an-b-rgb), 0.18)),
+    linear-gradient(180deg, rgba(var(--an-shade-rgb), 0.2), rgba(var(--an-shade-rgb), 0.52) 60%, rgba(var(--an-shade-rgb), 0.9)),
+    radial-gradient(1000px 520px at 50% -20%, rgba(var(--an-a-rgb), 0.1), transparent 70%);
 }
+body.anime-theme .backdrop__orb--a {
+  background: radial-gradient(circle, rgba(var(--an-a-rgb), 0.52), transparent 66%);
+}
+body.anime-theme .backdrop__orb--b {
+  background: radial-gradient(circle, rgba(var(--an-b-rgb), 0.4), transparent 66%);
+}
+body.anime-theme .backdrop__noise {
+  opacity: 0.78;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(1.5px 1.5px at 24px 38px, rgba(255, 255, 255, 0.95) 50%, transparent 51%),
+    radial-gradient(1px 1px at 120px 86px, rgba(var(--an-a-soft-rgb), 0.8) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 206px 148px, rgba(var(--an-a-rgb), 0.9) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 64px 198px, rgba(var(--an-b-rgb), 0.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 172px 24px, rgba(255, 255, 255, 0.6) 50%, transparent 51%);
+  background-size: 260px 260px;
+  background-repeat: repeat;
+}
+@keyframes anime-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 0.92; }
+}
+body.anime-theme:not(.reduced-motion) .backdrop__noise {
+  animation: anime-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+/* Konata keeps the star-shaped accents. */
 body.theme-konata .backdrop__shade::before,
 body.theme-konata .backdrop__shade::after {
   content: "";
   position: absolute; pointer-events: none;
-  background: linear-gradient(135deg, rgba(143, 216, 255, 0.95), rgba(255, 158, 203, 0.95));
+  background: linear-gradient(135deg, var(--an-a), var(--an-b));
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 body.theme-konata .backdrop__shade::before {
@@ -3109,198 +3209,223 @@ body.theme-konata .backdrop__shade::after {
   width: 92px; height: 92px; left: 4%; bottom: 18%;
   opacity: 0.07; transform: rotate(-14deg);
 }
-body.theme-konata .backdrop__orb--a {
-  background: radial-gradient(circle, rgba(143, 216, 255, 0.52), transparent 66%);
+
+/* Miyuki: soft blush petals in the air. */
+body.theme-miyuki .backdrop__shade::before,
+body.theme-miyuki .backdrop__shade::after {
+  content: "";
+  position: absolute; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(var(--an-b-rgb), 0.32), transparent 68%);
+  filter: blur(4px);
 }
-body.theme-konata .backdrop__orb--b {
-  background: radial-gradient(circle, rgba(255, 158, 203, 0.4), transparent 66%);
+body.theme-miyuki .backdrop__shade::before {
+  width: 280px; height: 170px; right: 6%; top: 10%;
+  transform: rotate(-18deg); opacity: 0.5;
 }
-body.theme-konata .backdrop__noise {
-  opacity: 0.78;
-  mix-blend-mode: screen;
-  background-image:
-    radial-gradient(1.5px 1.5px at 24px 38px, rgba(255, 255, 255, 0.95) 50%, transparent 51%),
-    radial-gradient(1px 1px at 120px 86px, rgba(201, 239, 255, 0.8) 50%, transparent 51%),
-    radial-gradient(1.8px 1.8px at 206px 148px, rgba(143, 216, 255, 0.9) 50%, transparent 51%),
-    radial-gradient(1.2px 1.2px at 64px 198px, rgba(255, 158, 203, 0.85) 50%, transparent 51%),
-    radial-gradient(1px 1px at 172px 24px, rgba(255, 255, 255, 0.6) 50%, transparent 51%);
-  background-size: 260px 260px;
-  background-repeat: repeat;
-}
-@keyframes konata-twinkle {
-  from { opacity: 0.55; }
-  to { opacity: 0.92; }
-}
-body.theme-konata:not(.reduced-motion) .backdrop__noise {
-  animation: konata-twinkle 4.5s ease-in-out infinite alternate;
+body.theme-miyuki .backdrop__shade::after {
+  width: 200px; height: 120px; left: 3%; bottom: 20%;
+  transform: rotate(14deg); opacity: 0.34;
 }
 
-/* Star-shaped brand mark and sky-to-pink wordmark. */
+/* Tsukasa: round honey bokeh. */
+body.theme-tsukasa .backdrop__shade::before,
+body.theme-tsukasa .backdrop__shade::after {
+  content: "";
+  position: absolute; pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--an-b-rgb), 0.3), transparent 70%);
+  filter: blur(8px);
+}
+body.theme-tsukasa .backdrop__shade::before {
+  width: 230px; height: 230px; right: 8%; top: 8%; opacity: 0.55;
+}
+body.theme-tsukasa .backdrop__shade::after {
+  width: 140px; height: 140px; left: 6%; bottom: 22%; opacity: 0.4;
+}
+
+/* Kagami: two long beams, like her twintails. */
+body.theme-kagami .backdrop__shade::before,
+body.theme-kagami .backdrop__shade::after {
+  content: "";
+  position: absolute; pointer-events: none;
+  width: 300px; height: 980px; top: -22%;
+  background: linear-gradient(180deg, rgba(var(--an-a-rgb), 0.22), transparent 72%);
+  filter: blur(18px);
+}
+body.theme-kagami .backdrop__shade::before { left: 20%; transform: rotate(16deg); }
+body.theme-kagami .backdrop__shade::after { right: 20%; transform: rotate(-16deg); }
+
+/* Gradient brand mark, wordmark and avatar. */
+body.anime-theme .brand-mark {
+  background: linear-gradient(135deg, var(--an-a-soft), var(--an-a) 45%, var(--an-b));
+  box-shadow: 0 0 14px rgba(var(--an-a-rgb), 0.8), 0 0 26px rgba(var(--an-b-rgb), 0.35);
+}
 body.theme-konata .brand-mark {
   border-radius: 0;
-  background: linear-gradient(135deg, #c9efff, #8fd8ff 45%, #ff9ecb);
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-  box-shadow: 0 0 14px rgba(143, 216, 255, 0.8), 0 0 26px rgba(255, 158, 203, 0.35);
 }
-body.theme-konata .titlebar__brand { color: rgba(201, 239, 255, 0.72); }
-body.theme-konata .titlebar__brand span:last-child,
-body.theme-konata .sidebar__brand span:last-child {
-  background: linear-gradient(100deg, #e8faff, #8fd8ff 55%, #ff9ecb);
+body.anime-theme .titlebar__brand { color: rgba(var(--an-a-soft-rgb), 0.72); }
+body.anime-theme .titlebar__brand span:last-child,
+body.anime-theme .sidebar__brand span:last-child {
+  background: linear-gradient(100deg, var(--an-a-soft), var(--an-a) 55%, var(--an-b));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-body.theme-konata .avatar {
-  background: linear-gradient(135deg, #8fd8ff, #ff9ecb);
+body.anime-theme .avatar {
+  background: linear-gradient(135deg, var(--an-a), var(--an-b));
   color: #071022;
 }
 
-/* Frosted navy surfaces with a pink edge of light. */
-body.theme-konata:not(.amoled) .sidebar,
-body.theme-konata:not(.amoled) .panel,
-body.theme-konata:not(.amoled) .glass-panel,
-body.theme-konata:not(.amoled) .stat-card,
-body.theme-konata:not(.amoled) .chat-layout,
-body.theme-konata:not(.amoled) .queue-panel,
-body.theme-konata:not(.amoled) .speed-pop,
-body.theme-konata:not(.amoled) .settings-page,
-body.theme-konata:not(.amoled) .settings-section,
-body.theme-konata:not(.amoled) .theme-card,
-body.theme-konata:not(.amoled) .source-chips,
-body.theme-konata:not(.amoled) .account-list,
-body.theme-konata:not(.amoled) .stats-grid {
+/* Frosted night-glass surfaces with a warm edge of light. */
+body.anime-theme:not(.amoled) .sidebar,
+body.anime-theme:not(.amoled) .panel,
+body.anime-theme:not(.amoled) .glass-panel,
+body.anime-theme:not(.amoled) .stat-card,
+body.anime-theme:not(.amoled) .chat-layout,
+body.anime-theme:not(.amoled) .queue-panel,
+body.anime-theme:not(.amoled) .speed-pop,
+body.anime-theme:not(.amoled) .settings-page,
+body.anime-theme:not(.amoled) .settings-section,
+body.anime-theme:not(.amoled) .theme-card,
+body.anime-theme:not(.amoled) .source-chips,
+body.anime-theme:not(.amoled) .account-list,
+body.anime-theme:not(.amoled) .stats-grid {
   background-color: var(--panel);
   background-image:
-    linear-gradient(155deg, rgba(143, 216, 255, 0.1), rgba(143, 216, 255, 0.018) 40%, transparent 70%),
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 158, 203, 0.06), transparent 60%);
+    linear-gradient(155deg, rgba(var(--an-a-rgb), 0.1), rgba(var(--an-a-rgb), 0.018) 40%, transparent 70%),
+    radial-gradient(120% 90% at 100% 0%, rgba(var(--an-b-rgb), 0.06), transparent 60%);
   border-color: var(--glass-line);
-  box-shadow: inset 0 1px 0 rgba(201, 239, 255, 0.12), inset 0 0 0 1px rgba(143, 216, 255, 0.04), 0 22px 60px rgba(3, 8, 22, 0.5);
+  box-shadow: inset 0 1px 0 rgba(var(--an-a-soft-rgb), 0.12), inset 0 0 0 1px rgba(var(--an-a-rgb), 0.04), 0 22px 60px rgba(var(--an-deep-rgb), 0.5);
 }
-body.theme-konata:not(.amoled) .main {
-  background-color: rgba(8, 14, 30, 0.5);
+body.anime-theme:not(.amoled) .main {
+  background-color: rgba(var(--an-panel-rgb), 0.5);
   background-image:
-    linear-gradient(160deg, rgba(143, 216, 255, 0.07), transparent 52%),
-    linear-gradient(180deg, rgba(13, 22, 44, 0.34), rgba(6, 10, 22, 0.6));
-  border-color: rgba(143, 216, 255, 0.13);
+    linear-gradient(160deg, rgba(var(--an-a-rgb), 0.07), transparent 52%),
+    linear-gradient(180deg, rgba(var(--an-panel-rgb), 0.34), rgba(var(--an-deep-rgb), 0.6));
+  border-color: rgba(var(--an-a-rgb), 0.13);
 }
-body.theme-konata:not(.amoled) .player {
-  background: linear-gradient(180deg, rgba(143, 216, 255, 0.07), rgba(9, 16, 34, 0.72) 40%, rgba(6, 10, 22, 0.9));
-  border-top-color: rgba(143, 216, 255, 0.2);
+body.anime-theme:not(.amoled) .player {
+  background: linear-gradient(180deg, rgba(var(--an-a-rgb), 0.07), rgba(var(--an-player-1-rgb), 0.72) 40%, rgba(var(--an-player-2-rgb), 0.9));
+  border-top-color: rgba(var(--an-a-rgb), 0.2);
 }
-body.theme-konata .player::before {
+body.anime-theme .player::before {
   content: "";
   position: absolute; left: 0; right: 0; top: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(143, 216, 255, 0.75), rgba(255, 158, 203, 0.75), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--an-a-rgb), 0.75), rgba(var(--an-b-rgb), 0.75), transparent);
   pointer-events: none;
 }
-body.theme-konata:not(.amoled) .modal {
-  border-color: rgba(143, 216, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(201, 239, 255, 0.12), 0 30px 90px rgba(0, 0, 0, 0.66), 0 0 60px rgba(143, 216, 255, 0.12);
+body.anime-theme:not(.amoled) .modal {
+  border-color: rgba(var(--an-a-rgb), 0.24);
+  box-shadow: inset 0 1px 0 rgba(var(--an-a-soft-rgb), 0.12), 0 30px 90px rgba(0, 0, 0, 0.66), 0 0 60px rgba(var(--an-a-rgb), 0.12);
 }
-body.theme-konata .toast { border-left-color: var(--accent-2); }
+body.anime-theme .toast { border-left-color: var(--accent-2); }
 
 /* Navigation and list accents. */
-body.theme-konata .nav-item.is-active,
-body.theme-konata .side-link.is-active {
-  background-color: rgba(143, 216, 255, 0.12);
-  background-image: linear-gradient(90deg, rgba(143, 216, 255, 0.24), rgba(255, 158, 203, 0.08));
-  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.26), 0 0 18px rgba(143, 216, 255, 0.14);
-  text-shadow: 0 0 14px rgba(143, 216, 255, 0.35);
+body.anime-theme .nav-item.is-active,
+body.anime-theme .side-link.is-active {
+  background-color: rgba(var(--an-a-rgb), 0.12);
+  background-image: linear-gradient(90deg, rgba(var(--an-a-rgb), 0.24), rgba(var(--an-b-rgb), 0.08));
+  box-shadow: inset 0 0 0 1px rgba(var(--an-a-rgb), 0.26), 0 0 18px rgba(var(--an-a-rgb), 0.14);
+  text-shadow: 0 0 14px rgba(var(--an-a-rgb), 0.35);
 }
-body.theme-konata .nav-item.is-active::before {
+body.anime-theme .nav-item.is-active::before {
   width: 4px; height: 18px;
-  background: linear-gradient(180deg, #8fd8ff, #ff9ecb);
-  box-shadow: 0 0 12px rgba(143, 216, 255, 0.85);
+  background: linear-gradient(180deg, var(--an-a), var(--an-b));
+  box-shadow: 0 0 12px rgba(var(--an-a-rgb), 0.85);
 }
-body.theme-konata .nav-item.is-active .nav-spark { color: var(--accent-2); }
-body.theme-konata .nav-item:hover,
-body.theme-konata .side-link:hover { background-color: rgba(143, 216, 255, 0.07); }
+body.anime-theme .nav-item.is-active .nav-spark { color: var(--accent-2); }
+body.anime-theme .nav-item:hover,
+body.anime-theme .side-link:hover { background-color: rgba(var(--an-a-rgb), 0.07); }
 
-body.theme-konata:not(.amoled) .track:hover { background-color: rgba(143, 216, 255, 0.07); }
-body.theme-konata:not(.amoled) .track.is-current {
-  background: linear-gradient(90deg, rgba(143, 216, 255, 0.16), rgba(255, 158, 203, 0.05));
-  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.18);
+body.anime-theme:not(.amoled) .track:hover { background-color: rgba(var(--an-a-rgb), 0.07); }
+body.anime-theme:not(.amoled) .track.is-current {
+  background: linear-gradient(90deg, rgba(var(--an-a-rgb), 0.16), rgba(var(--an-b-rgb), 0.05));
+  box-shadow: inset 0 0 0 1px rgba(var(--an-a-rgb), 0.18);
 }
-body.theme-konata .track.is-current .track__title { color: #c9efff; }
-body.theme-konata .card__art {
+body.anime-theme .track.is-current .track__title { color: var(--an-a-soft); }
+body.anime-theme .card__art {
   border-radius: 16px;
-  box-shadow: 0 10px 28px rgba(3, 8, 22, 0.44);
+  box-shadow: 0 10px 28px rgba(var(--an-deep-rgb), 0.44);
 }
-body.theme-konata .card:hover .card__art {
-  box-shadow: 0 18px 42px rgba(3, 8, 22, 0.56), 0 0 0 1px rgba(143, 216, 255, 0.24), 0 0 28px rgba(143, 216, 255, 0.16);
+body.anime-theme .card:hover .card__art {
+  box-shadow: 0 18px 42px rgba(var(--an-deep-rgb), 0.56), 0 0 0 1px rgba(var(--an-a-rgb), 0.24), 0 0 28px rgba(var(--an-a-rgb), 0.16);
 }
-body.theme-konata .card__play {
-  background: linear-gradient(135deg, #c9efff, #8fd8ff 55%, #ff9ecb);
+body.anime-theme .card__play {
+  background: linear-gradient(135deg, var(--an-a-soft), var(--an-a) 55%, var(--an-b));
   color: #071022;
 }
 
-/* Buttons, chips and progress bars: sky-to-ribbon gradient. */
-body.theme-konata .btn {
-  background-color: rgba(143, 216, 255, 0.09);
-  border-color: rgba(143, 216, 255, 0.14);
+/* Buttons, chips and progress bars. */
+body.anime-theme .btn {
+  background-color: rgba(var(--an-a-rgb), 0.09);
+  border-color: rgba(var(--an-a-rgb), 0.14);
 }
-body.theme-konata .btn:hover { background-color: rgba(143, 216, 255, 0.16); }
-body.theme-konata .btn--ghost { background-color: transparent; border-color: rgba(143, 216, 255, 0.24); }
-body.theme-konata .btn--accent {
-  background: linear-gradient(135deg, #c9efff, #8fd8ff 55%, #ff9ecb);
+body.anime-theme .btn:hover { background-color: rgba(var(--an-a-rgb), 0.16); }
+body.anime-theme .btn--ghost { background-color: transparent; border-color: rgba(var(--an-a-rgb), 0.24); }
+body.anime-theme .btn--accent {
+  background: linear-gradient(135deg, var(--an-a-soft), var(--an-a) 55%, var(--an-b));
   color: #071022;
-  box-shadow: 0 10px 30px rgba(143, 216, 255, 0.3), 0 0 24px rgba(255, 158, 203, 0.16);
+  box-shadow: 0 10px 30px rgba(var(--an-a-rgb), 0.3), 0 0 24px rgba(var(--an-b-rgb), 0.16);
 }
-body.theme-konata .btn--accent:hover {
-  background: linear-gradient(135deg, #e8faff, #a9e6ff 55%, #ffb3d7);
-  box-shadow: 0 14px 36px rgba(143, 216, 255, 0.4);
+body.anime-theme .btn--accent:hover {
+  background: linear-gradient(135deg, #ffffff, var(--an-a-soft) 45%, var(--an-b));
+  box-shadow: 0 14px 36px rgba(var(--an-a-rgb), 0.4);
 }
-body.theme-konata .chip {
-  background-color: rgba(143, 216, 255, 0.08);
-  border-color: rgba(143, 216, 255, 0.08);
+body.anime-theme .chip {
+  background-color: rgba(var(--an-a-rgb), 0.08);
+  border-color: rgba(var(--an-a-rgb), 0.08);
 }
-body.theme-konata .chip:hover { background-color: rgba(143, 216, 255, 0.15); }
-body.theme-konata .chip.is-active {
-  background: linear-gradient(135deg, #8fd8ff, #ff9ecb);
+body.anime-theme .chip:hover { background-color: rgba(var(--an-a-rgb), 0.15); }
+body.anime-theme .chip.is-active {
+  background: linear-gradient(135deg, var(--an-a), var(--an-b));
   color: #071022;
   font-weight: 600;
 }
-body.theme-konata .player__progressFill,
-body.theme-konata .seek__fill {
-  background: linear-gradient(90deg, #8fd8ff, #ff9ecb);
+body.anime-theme .player__progressFill,
+body.anime-theme .seek__fill {
+  background: linear-gradient(90deg, var(--an-a), var(--an-b));
 }
-body.theme-konata .player__progress:hover .player__progressFill,
-body.theme-konata .seek:hover .seek__fill {
-  background: linear-gradient(90deg, #c9efff, #ffb3d7);
+body.anime-theme .player__progress:hover .player__progressFill,
+body.anime-theme .seek:hover .seek__fill {
+  background: linear-gradient(90deg, var(--an-a-soft), var(--an-b));
 }
-body.theme-konata .player__progress::after,
-body.theme-konata .seek__thumb {
-  background: #ff9ecb;
-  box-shadow: 0 0 10px rgba(255, 158, 203, 0.8);
+body.anime-theme .player__progress::after,
+body.anime-theme .seek__thumb {
+  background: var(--an-b);
+  box-shadow: 0 0 10px rgba(var(--an-b-rgb), 0.8);
 }
-body.theme-konata .player__play {
-  background: linear-gradient(135deg, #e8faff, #8fd8ff 52%, #ff9ecb);
+body.anime-theme .player__play {
+  background: linear-gradient(135deg, var(--an-a-soft), var(--an-a) 52%, var(--an-b));
   color: #071022;
-  box-shadow: 0 8px 24px rgba(143, 216, 255, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 24px rgba(var(--an-a-rgb), 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
-body.theme-konata .player__play:hover {
-  background: linear-gradient(135deg, #ffffff, #a9e6ff 52%, #ffb3d7);
+body.anime-theme .player__play:hover {
+  background: linear-gradient(135deg, #ffffff, var(--an-a-soft) 45%, var(--an-b));
 }
 
 /* Hero and settings surfaces. */
-body.theme-konata .wave-hero {
-  border-color: rgba(143, 216, 255, 0.2);
+body.anime-theme .wave-hero {
+  border-color: rgba(var(--an-a-rgb), 0.2);
   background:
-    radial-gradient(700px 300px at 88% 20%, rgba(143, 216, 255, 0.28), transparent 65%),
-    radial-gradient(600px 300px at 10% 100%, rgba(255, 158, 203, 0.18), transparent 70%),
-    linear-gradient(120deg, rgba(18, 32, 64, 0.94), rgba(8, 14, 30, 0.96));
+    radial-gradient(700px 300px at 88% 20%, rgba(var(--an-a-rgb), 0.28), transparent 65%),
+    radial-gradient(600px 300px at 10% 100%, rgba(var(--an-b-rgb), 0.18), transparent 70%),
+    linear-gradient(120deg, rgba(var(--an-hero-1-rgb), 0.94), rgba(var(--an-hero-2-rgb), 0.96));
 }
-body.theme-konata .wave-hero__glow { background: rgba(255, 158, 203, 0.28); }
-body.theme-konata .wave-hero__eyebrow svg { color: var(--accent-2); }
-body.theme-konata .greeting__hello em { color: rgba(201, 239, 255, 0.5); }
-body.theme-konata .settings-title svg { color: var(--accent-2); filter: drop-shadow(0 0 8px rgba(255, 158, 203, 0.55)); }
-body.theme-konata .settings-row:hover { background-color: rgba(143, 216, 255, 0.045); }
-body.theme-konata .theme-card.active {
-  border-color: rgba(143, 216, 255, 0.55);
-  background-image: linear-gradient(135deg, rgba(143, 216, 255, 0.14), rgba(255, 158, 203, 0.08));
-  box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.22), 0 0 22px rgba(143, 216, 255, 0.18);
+body.anime-theme .wave-hero__glow { background: rgba(var(--an-b-rgb), 0.28); }
+body.anime-theme .wave-hero__eyebrow svg { color: var(--accent-2); }
+body.anime-theme .greeting__hello em { color: rgba(var(--an-a-soft-rgb), 0.5); }
+body.anime-theme .settings-title svg { color: var(--accent-2); filter: drop-shadow(0 0 8px rgba(var(--an-b-rgb), 0.55)); }
+body.anime-theme .settings-row:hover { background-color: rgba(var(--an-a-rgb), 0.045); }
+body.anime-theme .theme-card.active {
+  border-color: rgba(var(--an-a-rgb), 0.55);
+  background-image: linear-gradient(135deg, rgba(var(--an-a-rgb), 0.14), rgba(var(--an-b-rgb), 0.08));
+  box-shadow: inset 0 0 0 1px rgba(var(--an-a-rgb), 0.22), 0 0 22px rgba(var(--an-a-rgb), 0.18);
 }
 body .theme-card[data-theme="konata"] { position: relative; overflow: hidden; }
+body .theme-card[data-theme="miyuki"],
+body .theme-card[data-theme="tsukasa"],
+body .theme-card[data-theme="kagami"] { position: relative; }
 body .theme-card[data-theme="konata"] .theme-dot {
   border-radius: 0;
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
@@ -3309,40 +3434,50 @@ body .theme-card[data-theme="konata"] .theme-dot {
 body .theme-card[data-theme="konata"]::after {
   content: "✦";
   position: absolute; right: 8px; top: 5px;
-  color: var(--accent-2);
+  color: #ff9ecb;
   font-size: 10px;
   opacity: 0.9;
 }
-body.theme-konata .page-title::after {
-  content: "✦";
+body .theme-card[data-theme="miyuki"]::after,
+body .theme-card[data-theme="tsukasa"]::after,
+body .theme-card[data-theme="kagami"]::after {
+  position: absolute; right: 8px; top: 5px;
+  font-size: 10px;
+  opacity: 0.9;
+}
+body .theme-card[data-theme="miyuki"]::after { content: "♡"; color: #ff9ec3; }
+body .theme-card[data-theme="tsukasa"]::after { content: "✿"; color: #f2dc6a; }
+body .theme-card[data-theme="kagami"]::after { content: "❖"; color: #d8a077; }
+body.anime-theme .page-title::after {
+  content: var(--an-glyph);
   display: inline-block;
   margin-left: 0.16em;
   font-size: 0.4em;
   color: var(--accent-2);
   vertical-align: top;
-  text-shadow: 0 0 12px rgba(255, 158, 203, 0.7);
+  text-shadow: 0 0 12px rgba(var(--an-b-rgb), 0.7);
 }
 
-/* Original chibi mascot, shown on the home greeting. */
-body.theme-konata .greeting { position: relative; padding-right: 180px; }
-body.theme-konata .greeting::after {
+/* Anime mascot on the home greeting. */
+body.anime-theme .greeting { position: relative; padding-right: 180px; }
+body.anime-theme .greeting::after {
   content: "";
   position: absolute; right: 0; top: -14px;
   width: 172px; height: 202px;
-  background: url("/assets/konata.png") center top / contain no-repeat;
-  filter: drop-shadow(0 18px 28px rgba(4, 10, 26, 0.4));
+  background: var(--an-mascot) center top / contain no-repeat;
+  filter: drop-shadow(0 18px 28px rgba(var(--an-deep-rgb), 0.4));
   pointer-events: none;
 }
-@keyframes konata-bob {
+@keyframes anime-bob {
   from { transform: translateY(0) rotate(-1deg); }
   to { transform: translateY(-8px) rotate(1deg); }
 }
-body.theme-konata:not(.reduced-motion) .greeting::after {
-  animation: konata-bob 5.5s ease-in-out infinite alternate;
+body.anime-theme:not(.reduced-motion) .greeting::after {
+  animation: anime-bob 5.5s ease-in-out infinite alternate;
 }
 @media (max-width: 1120px) {
-  body.theme-konata .greeting { padding-right: 0; }
-  body.theme-konata .greeting::after { display: none; }
+  body.anime-theme .greeting { padding-right: 0; }
+  body.anime-theme .greeting::after { display: none; }
 }
-body.theme-konata.reduced-motion .greeting::after,
-body.theme-konata.reduced-motion .backdrop__noise { animation: none !important; }
+body.anime-theme.reduced-motion .greeting::after,
+body.anime-theme.reduced-motion .backdrop__noise { animation: none !important; }

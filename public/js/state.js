@@ -16,8 +16,13 @@ const THEMES = {
   aurora: { accent: '#2dd4bf', accent2: '#60a5fa', rgb: '45,212,191' },
   cyber: { accent: '#ff2bd6', accent2: '#22d3ee', rgb: '255,43,214' },
   ultraviolet: { accent: '#8b5cf6', accent2: '#ec4899', rgb: '139,92,246' },
-  konata: { accent: '#8fd8ff', accent2: '#ff9ecb', rgb: '143,216,255' }
+  konata: { accent: '#8fd8ff', accent2: '#ff9ecb', rgb: '143,216,255' },
+  miyuki: { accent: '#ff9ec3', accent2: '#ff6688', rgb: '255,158,195' },
+  tsukasa: { accent: '#b49cf0', accent2: '#f2dc6a', rgb: '180,156,240' },
+  kagami: { accent: '#a78bfa', accent2: '#d8a077', rgb: '167,139,250' }
 };
+
+const ANIME_THEMES = ['konata', 'miyuki', 'tsukasa', 'kagami'];
 
 const FONTS = {
   system: {
@@ -175,7 +180,10 @@ export function applySettings(settings = state.settings) {
   document.body.classList.toggle('reduced-motion', Boolean(state.settings.reducedMotion));
   document.body.classList.toggle('amoled', Boolean(state.settings.amoled));
   document.body.classList.toggle('disco-mode', Boolean(state.settings.funMode));
-  document.body.classList.toggle('theme-konata', state.settings.theme === 'konata');
+  document.body.classList.toggle('anime-theme', ANIME_THEMES.includes(state.settings.theme));
+  for (const id of ANIME_THEMES) {
+    document.body.classList.toggle(`theme-${id}`, state.settings.theme === id);
+  }
   localStorage.setItem('volna.settings', JSON.stringify(state.settings));
   api.useProxy = state.settings.proxyStreams !== false;
   updateBackdrop();
