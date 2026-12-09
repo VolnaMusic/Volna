@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volna — музыкальная площадка для Windows и Linux</title>
+  <meta name="description" content="Volna — бесплатное музыкальное приложение: поиск по сервисам, плеер, плейлисты, тексты песен из LRCLIB и Genius, темы оформления и социальные функции. Скачать для Windows и Linux.">
+  <meta name="theme-color" content="#0b0b0e">
+  <meta property="og:title" content="Volna — музыка в одном приложении">
+  <meta property="og:description" content="Поиск треков, свой плеер, плейлисты, караоке-тексты и красивые темы. Бесплатно для Windows и Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/icon.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- NAV -->
+  <header class="nav" id="nav">
+    <div class="container nav__inner">
+      <a class="brand" href="#top" aria-label="Volna на главную">
+        <img class="brand__icon" src="assets/icon.png" alt="" width="36" height="36">
+        <span class="brand__name">Volna</span>
+      </a>
+      <button class="nav__toggle" id="navToggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="navMenu">
+        <span></span><span></span>
+      </button>
+      <nav class="nav__menu" id="navMenu">
+        <a class="nav__link" href="#features">Возможности</a>
+        <a class="nav__link" href="#lyrics">Тексты песен</a>
+        <a class="nav__link" href="#themes">Темы</a>
+        <a class="nav__link" href="#install">Установка</a>
+        <a class="nav__link" href="#faq">FAQ</a>
+        <a class="btn btn--sm btn--primary nav__cta" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Скачать
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero__bg" aria-hidden="true">
+        <div class="hero__glow hero__glow--a"></div>
+        <div class="hero__glow hero__glow--b"></div>
+        <svg class="hero__wave" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="waveG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff2d55" stop-opacity="0.0"/>
+              <stop offset="35%" stop-color="#ff2d55" stop-opacity="0.55"/>
+              <stop offset="65%" stop-color="#8b5cf6" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <path fill="none" stroke="url(#waveG)" stroke-width="2.5" d="M0,180 C120,120 180,240 300,170 C420,100 480,260 600,180 C720,100 780,250 900,170 C1020,90 1080,240 1200,165 C1320,90 1380,210 1440,160"/>
+          <path fill="none" stroke="url(#waveG)" stroke-width="1.5" opacity="0.45" d="M0,210 C140,260 200,120 320,200 C440,280 500,130 620,210 C740,290 820,140 940,210 C1060,280 1140,140 1260,205 C1360,255 1400,180 1440,190"/>
+        </svg>
+      </div>
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <p class="eyebrow">
+            <span class="eyebrow__dot"></span>
+            Бесплатно · Windows и Linux · v1.0.7
+          </p>
+          <h1 class="hero__title">
+            Музыка, которая
+            <span class="text-gradient">ловит волну</span>
+          </h1>
+          <p class="hero__lead">
+            Volna — музыкальное приложение для компьютера. Ищите треки по сервисам,
+            собирайте плейлисты, слушайте с удобным плеером и смотрите текст песни прямо в приложении.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" id="heroDownload" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="heroDownloadLabel">Скачать для Windows</span>
+            </a>
+            <a class="btn btn--ghost btn--lg" href="https://github.com/VolnaMusic/Volna" target="_blank" rel="noopener">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49v-1.72c-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.85.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.95.68 1.92v2.84c0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"/></svg>
+              GitHub
+            </a>
+          </div>
+          <div class="hero__meta">
+            <span class="meta-chip"><span class="meta-chip__dot"></span>Windows 10/11</span>
+            <span class="meta-chip"><span class="meta-chip__dot meta-chip__dot--violet"></span>Linux</span>
+            <span class="meta-chip">Без подписки</span>
+          </div>
+        </div>
+
+        <div class="hero__visual" aria-hidden="true">
+          <div class="app-mock">
+            <div class="app-mock__window">
+              <div class="app-mock__topbar">
+                <div class="app-mock__dots"><span></span><span></span><span></span></div>
+                <div class="app-mock__title">Volna</div>
+                <div class="app-mock__pill">v1.0.7</div>
+              </div>
+              <div class="app-mock__body">
+                <aside class="app-mock__sidebar">
+                  <div class="am-nav am-nav--active"><span class="am-nav__ic am-nav__ic--home"></span>Главная</div>
+                  <div class="am-nav"><span class="am-nav__ic"></span>Моя волна</div>
+                  <div class="am-nav"><span class="am-nav__ic"></span>Поиск</div>
+                  <div class="am-nav"><span class="am-nav__ic"></span>Библиотека</div>
+                  <div class="am-nav"><span class="am-nav__ic"></span>Площадка</div>
+                  <div class="am-nav"><span class="am-nav__ic"></span>Настройки</div>
+                </aside>
+                <div class="app-mock__main">
+                  <div class="am-greeting">Добрый вечер <span class="am-wave">🌊</span></div>
+                  <div class="am-shelf">
+                    <div class="am-shelf__head"><span>Быстрый доступ</span><span class="am-muted">плейлисты</span></div>
+                    <div class="am-cards">
+                      <div class="am-card"><div class="am-card__cover am-card__cover--1"></div><div class="am-card__name">Для фокуса</div><div class="am-card__sub">24 трека</div></div>
+                      <div class="am-card"><div class="am-card__cover am-card__cover--2"></div><div class="am-card__name">Ночной драйв</div><div class="am-card__sub">18 треков</div></div>
+                      <div class="am-card"><div class="am-card__cover am-card__cover--3"></div><div class="am-card__name">Любимое</div><div class="am-card__sub">56 треков</div></div>
+                    </div>
+                  </div>
+                  <div class="am-shelf am-shelf--tracks">
+                    <div class="am-shelf__head"><span>Недавнее</span></div>
+                    <div class="am-track am-track--playing">
+                      <div class="am-track__cover"></div>
+                      <div class="am-track__meta"><div class="am-track__title">Get Lucky</div><div class="am-track__artist">Daft Punk</div></div>
+                      <div class="am-track__bars"><span></span><span></span><span></span></div>
+                    </div>
+                    <div class="am-track">
+                      <div class="am-track__cover am-track__cover--b"></div>
+                      <div class="am-track__meta"><div class="am-track__title">After Dark</div><div class="am-track__artist">Mr.Kitty</div></div>
+                      <div class="am-track__time">4:19</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="app-mock__player">
+                <div class="am-player__track">
+                  <div class="am-player__cover"></div>
+                  <div><div class="am-player__title">Get Lucky</div><div class="am-player__artist">Daft Punk</div></div>
+                </div>
+                <div class="am-player__controls">
+                  <div class="am-player__buttons">
+                    <span class="am-btn"></span>
+                    <span class="am-btn am-btn--play"></span>
+                    <span class="am-btn"></span>
+                  </div>
+                  <div class="am-player__bar"><div class="am-player__fill"></div></div>
+                </div>
+                <div class="am-player__extra">
+                  <span class="am-chip">Текст</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section__head section__head--center">
+          <p class="eyebrow eyebrow--center"><span class="eyebrow__dot"></span>Возможности</p>
+          <h2 class="section__title">Всё для музыки <span class="text-gradient">в одном месте</span></h2>
+          <p class="section__lead">Поиск, плеер, библиотека, тексты и общение — без лишних вкладок браузера.</p>
+        </div>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16.2 16.2 3.8 3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="feature-card__title">Поиск по сервисам</h3>
+            <p class="feature-card__text">Находите треки через Audius, Jamendo, Deezer, SoundCloud, Audiomack и другие источники в одном окне.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 7h11M4 12h7M4 17h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17 8v8.5a2 2 0 1 1-1.5-1.94V9.2L20 8V15.5a2 2 0 1 1-1.5-1.94V7l-1.5 1Z" fill="currentColor" opacity=".9"/></svg>
+            </div>
+            <h3 class="feature-card__title">Удобный плеер</h3>
+            <p class="feature-card__text">Очередь, перемешивание, повтор, таймер сна, скорость, эквалайзер и режимы звучания — всё под рукой.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 4.5h7l4 4V19a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 19V5a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M14 4.5V9h4" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 13h4M9.5 16h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="feature-card__title">Текст песни</h3>
+            <p class="feature-card__text">Синхронный текст из LRCLIB, а если таймингов нет — Volna сама найдёт слова на Genius. Без ИИ и ключей.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 6.5h12v9H9l-3 3v-3H6a.5.5 0 0 1-.5-.5V7A.5.5 0 0 1 6 6.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 10h6M9 13h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="feature-card__title">Плейлисты и библиотека</h3>
+            <p class="feature-card__text">Собирайте плейлисты, импортируйте свои файлы, отмечайте любимое и возвращайтесь к истории прослушиваний.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M4.2 7.2l2.1 1.2M17.7 15.6l2.1 1.2M3 12h3M18 12h3M4.2 16.8l2.1-1.2M17.7 8.4l2.1-1.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            </div>
+            <h3 class="feature-card__title">Темы и оформление</h3>
+            <p class="feature-card__text">Светлая, тёмная и аниме-темы, акценты, фон, плотность интерфейса — настройте Volna под себя.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15.5 8.5a2.5 2.5 0 1 0-2.45-3M15.5 8.5a2.5 2.5 0 1 1-2.45 3M15.5 8.5h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8M14 19c0-1.8 1.2-3.1 2.8-3.1 1.5 0 2.7 1.3 2.7 3.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="feature-card__title">Друзья и площадка</h3>
+            <p class="feature-card__text">Профили, друзья, сообщения и общая музыкальная площадка — делитесь находками прямо в Volna.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- LYRICS HIGHLIGHT -->
+    <section class="section section--soft" id="lyrics">
+      <div class="container lyrics-showcase">
+        <div class="lyrics-showcase__copy">
+          <p class="eyebrow"><span class="eyebrow__dot"></span>Новое в 1.0.7</p>
+          <h2 class="section__title">Текст песни <span class="text-gradient">находится сам</span></h2>
+          <p class="section__lead section__lead--left">
+            Включили трек — Volna подбирает текст. Сначала ищется синхронизация в LRCLIB,
+            а если её нет — приложение находит слова на <strong>Genius</strong> по названию и исполнителю.
+          </p>
+          <ul class="checklist">
+            <li><span class="checklist__ic">✓</span><span>Без ИИ и без генерации «наугад» — показывается настоящий текст песни.</span></li>
+            <li><span class="checklist__ic">✓</span><span>Без API-ключей и сложной настройки.</span></li>
+            <li><span class="checklist__ic">✓</span><span>Синхронный караоке, когда есть тайм-коды, и обычный текст — когда тайм-кодов нет.</span></li>
+          </ul>
+          <a class="text-link" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+            Попробовать в v1.0.7
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </a>
+        </div>
+        <div class="lyrics-showcase__visual" aria-hidden="true">
+          <div class="lyrics-card">
+            <div class="lyrics-card__head">
+              <div class="lyrics-card__cover"></div>
+              <div>
+                <div class="lyrics-card__title">Get Lucky</div>
+                <div class="lyrics-card__artist">Daft Punk</div>
+              </div>
+              <span class="lyrics-card__badge">Genius</span>
+            </div>
+            <div class="lyrics-card__body">
+              <p class="lc-line lc-line--dim">Like the legend of the phoenix</p>
+              <p class="lc-line lc-line--dim">All ends with beginnings</p>
+              <p class="lc-line lc-line--active">She's up all night to the sun</p>
+              <p class="lc-line">I'm up all night to get some</p>
+              <p class="lc-line">She's up all night for good fun</p>
+              <p class="lc-line">I'm up all night to get lucky</p>
+            </div>
+            <div class="lyrics-card__note">Источник: Genius · синхронизация недоступна, показываем обычный текст</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THEMES -->
+    <section class="section" id="themes">
+      <div class="container">
+        <div class="section__head section__head--row">
+          <div>
+            <p class="eyebrow"><span class="eyebrow__dot"></span>Оформление</p>
+            <h2 class="section__title">Настроение под <span class="text-gradient">ваш вкус</span></h2>
+            <p class="section__lead section__lead--left">От спокойной тёмной темы до ярких аниме-палитр с талисманами на главной.</p>
+          </div>
+        </div>
+        <div class="themes-grid">
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--dark"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Тёмная</div>
+            <div class="theme-card__desc">Классический фокус на музыке</div>
+          </div>
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--konata"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Коната</div>
+            <div class="theme-card__desc">Звёздное небо и синий неон</div>
+          </div>
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--miyuki"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Миюки</div>
+            <div class="theme-card__desc">Пудрово-розовая мягкость</div>
+          </div>
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--tsukasa"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Цукаса</div>
+            <div class="theme-card__desc">Лавандовый и тёплый жёлтый</div>
+          </div>
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--kagami"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Кагами</div>
+            <div class="theme-card__desc">Фиолетовый с тёплым акцентом</div>
+          </div>
+          <div class="theme-card">
+            <div class="theme-card__swatch theme-card__swatch--ultra"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Ultraviolet</div>
+            <div class="theme-card__desc">Неон и контраст</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD / INSTALL -->
+    <section class="section section--soft" id="install">
+      <div class="container">
+        <div class="section__head section__head--center">
+          <p class="eyebrow eyebrow--center"><span class="eyebrow__dot"></span>Скачать</p>
+          <h2 class="section__title">Установите Volna <span class="text-gradient">за минуту</span></h2>
+          <p class="section__lead">Выберите версию для своей системы. Приложение бесплатное.</p>
+        </div>
+        <div class="download-grid">
+          <article class="download-card download-card--featured">
+            <div class="download-card__top">
+              <div class="download-card__icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M3 5.5 10 4.5v7H3v-6Zm8-1.2L21 3v8.5H11V4.3ZM3 12.5h7v7L3 18.5v-6Zm8 0h10V21l-10-1.3v-7.2Z" fill="currentColor"/></svg>
+              </div>
+              <span class="download-card__badge">Рекомендуется</span>
+            </div>
+            <h3 class="download-card__title">Windows</h3>
+            <p class="download-card__text">Установщик для Windows 10/11. Также доступна portable-версия, которую не нужно устанавливать.</p>
+            <div class="download-card__actions">
+              <a class="btn btn--primary" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">Скачать .exe</a>
+              <span class="download-card__meta">x64</span>
+            </div>
+          </article>
+          <article class="download-card">
+            <div class="download-card__top">
+              <div class="download-card__icon download-card__icon--violet">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 8c1.5-1 2.8-1.2 4-.8 1.6.5 2.2 1.8 3.5 2.3.9.4 1.8.3 2.8-.2M7 13c1.6-1 3-1.2 4.2-.7 1.7.7 2.2 2 3.8 2.6 1 .4 2 .3 3.1-.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+            <h3 class="download-card__title">Linux</h3>
+            <p class="download-card__text">Пакеты для Linux доступны на странице релизов GitHub (AppImage / deb).</p>
+            <div class="download-card__actions">
+              <a class="btn btn--ghost" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">Открыть релизы</a>
+              <span class="download-card__meta">x64</span>
+            </div>
+          </article>
+        </div>
+        <p class="install-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Все версии и история изменений — на странице <a class="text-link text-link--inline" href="https://github.com/VolnaMusic/Volna/releases" target="_blank" rel="noopener">GitHub Releases</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container faq-layout">
+        <div class="section__head">
+          <p class="eyebrow"><span class="eyebrow__dot"></span>Вопросы</p>
+          <h2 class="section__title">Частое о <span class="text-gradient">Volna</span></h2>
+          <p class="section__lead section__lead--left">Коротко о главном. Подробности — в репозитории на GitHub.</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-item__q">Volna бесплатная?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>Да. Volna бесплатна для Windows и Linux. Скачать можно на странице релизов GitHub.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-item__q">Как Volna находит текст песни?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>Сначала приложение ищет синхронизированный текст в LRCLIB. Если точных таймингов нет, Volna ищет текст на Genius по названию и исполнителю и показывает его в плеере. Никакой ИИ-генерации и API-ключей не требуется.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-item__q">Это веб-сайт или приложение?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>Volna — это десктопное приложение (Electron) для Windows и Linux. Этот сайт — страница для скачивания и информации о возможностях.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-item__q">Где сообщить о проблеме или предложить идею?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>В репозитории <a class="text-link text-link--inline" href="https://github.com/VolnaMusic/Volna/issues" target="_blank" rel="noopener">GitHub Issues</a>. Там же можно посмотреть, как развивается проект.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="section cta">
+      <div class="container cta__inner">
+        <h2 class="cta__title">Готовы включить <span class="text-gradient">волну</span>?</h2>
+        <p class="cta__lead">Скачайте Volna для Windows или Linux и соберите свою музыку в одном красивом приложении.</p>
+        <a class="btn btn--primary btn--lg" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Скачать Volna
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <div class="brand">
+          <img class="brand__icon" src="assets/icon.png" alt="" width="32" height="32">
+          <span class="brand__name">Volna</span>
+        </div>
+        <p class="footer__tag">Музыкальная площадка для компьютера.</p>
+      </div>
+      <div class="footer__cols">
+        <div class="footer__col">
+          <div class="footer__head">Продукт</div>
+          <a class="footer__link" href="#features">Возможности</a>
+          <a class="footer__link" href="#lyrics">Тексты песен</a>
+          <a class="footer__link" href="#install">Скачать</a>
+        </div>
+        <div class="footer__col">
+          <div class="footer__head">Проект</div>
+          <a class="footer__link" href="https://github.com/VolnaMusic/Volna" target="_blank" rel="noopener">GitHub</a>
+          <a class="footer__link" href="https://github.com/VolnaMusic/Volna/releases" target="_blank" rel="noopener">Релизы</a>
+          <a class="footer__link" href="https://github.com/VolnaMusic/Volna/issues" target="_blank" rel="noopener">Сообщить о проблеме</a>
+        </div>
+      </div>
+    </div>
+    <div class="container footer__bottom">
+      <span>© <span id="year"></span> Volna</span>
+      <span class="footer__muted">Сделано с любовью к музыке.</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
