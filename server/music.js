@@ -7,7 +7,8 @@ const { pipeline } = require('stream/promises');
 const providers = require('./providers');
 const proxyPool = require('./proxy-pool');
 const moderation = require('./moderation');
-const { cached, fetchJson } = require('./util');
+const genius = require('./genius');
+const { cached, cacheGet, cacheSet, fetchJson } = require('./util');
 const pkg = require('../package.json');
 
 function createMusicRouter({ config, requireAuth, socialStore }) {
@@ -173,31 +174,9 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
     const artist = String(req.query.artist || '').trim().slice(0, 160);
     if (!title) return res.status(400).json({ error: 'Укажите название трека' });
     try {
-      const results = await cached(`lyrics:${artist.toLowerCase()}:${title.toLowerCase()}`, 30 * 60 * 1000, async () => {
-        const params = new URLSearchParams({ track_name: title, artist_name: artist });
-        try {
-          const raw = await fetchJson(`https://lrclib.net/api/search?${params.toString()}`, { timeout: 8000 });
-          if (!Array.isArray(raw)) return [];
-          return raw.slice(0, 12).map((item) => ({
-            trackName: cleanLyricsText(item && item.trackName, 180),
-            artistName: cleanLyricsText(item && item.artistName, 160),
-            syncedLyrics: cleanLyricsText(item && item.syncedLyrics, 24000),
-            plainLyrics: cleanLyricsText(item && item.plainLyrics, 24000),
-            instrumental: Boolean(item && item.instrumental)
-          }));
-        } catch (err) {
-          if (err && err.status === 404) return [];
-          throw err;
-        }
-      });
-      const best = pickLyricMatch(results, title, artist);
+      const result = await resolveLyrics(title, artist);
       res.setHeader('cache-control', 'public, max-age=1800');
-      res.json({
-        syncedLyrics: best ? best.syncedLyrics : '',
-        plainLyrics: best ? best.plainLyrics : '',
-        title: best && best.trackName ? best.trackName : title,
-        artist: best && best.artistName ? best.artistName : artist
-      });
+      res.json(result);
     } catch (err) {
       res.status(502).json({ error: 'Не удалось получить текст песни', detail: err.message });
     }
@@ -316,6 +295,71 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
   return router;
 }
 
+
+async function resolveLyrics(title, artist) {
+  const lrclib = await findLrclibLyrics(title, artist);
+  if (lrclib && (lrclib.plainLyrics || lrclib.syncedLyrics)) {
+    return {
+      syncedLyrics: lrclib.syncedLyrics || '',
+      plainLyrics: lrclib.plainLyrics || '',
+      source: 'lrclib',
+      title: lrclib.trackName || title,
+      artist: lrclib.artistName || artist
+    };
+  }
+
+  const geniusMatch = await findGeniusLyrics(title, artist);
+  if (geniusMatch) {
+    return {
+      syncedLyrics: '',
+      plainLyrics: geniusMatch.plainLyrics || '',
+      source: 'genius',
+      title: geniusMatch.title || title,
+      artist: geniusMatch.artist || artist
+    };
+  }
+
+  return { syncedLyrics: '', plainLyrics: '', source: 'lrclib', title, artist };
+}
+
+async function findLrclibLyrics(title, artist) {
+  const key = `lyrics:${artist.toLowerCase()}:${title.toLowerCase()}`;
+  const results = await cached(key, 30 * 60 * 1000, async () => {
+    const params = new URLSearchParams({ track_name: title, artist_name: artist });
+    try {
+      const raw = await fetchJson(`https://lrclib.net/api/search?${params.toString()}`, { timeout: 8000 });
+      if (!Array.isArray(raw)) return [];
+      return raw.slice(0, 12).map(mapLrclibItem);
+    } catch (err) {
+      if (err && err.status === 404) return [];
+      throw err;
+    }
+  });
+  return pickLyricMatch(results, title, artist);
+}
+
+function mapLrclibItem(item) {
+  return {
+    trackName: cleanLyricsText(item && item.trackName, 180),
+    artistName: cleanLyricsText(item && item.artistName, 160),
+    syncedLyrics: cleanLyricsText(item && item.syncedLyrics, 24000),
+    plainLyrics: cleanLyricsText(item && item.plainLyrics, 24000),
+    instrumental: Boolean(item && item.instrumental)
+  };
+}
+
+async function findGeniusLyrics(title, artist) {
+  const cacheKey = `genius:${artist.toLowerCase()}:${title.toLowerCase()}`;
+  const hit = cacheGet(cacheKey);
+  if (hit !== null) return hit;
+  try {
+    const found = await genius.fetchGeniusLyrics(artist, title);
+    if (found) cacheSet(cacheKey, found, 30 * 60 * 1000);
+    return found || null;
+  } catch {
+    return null; // transient errors should not be cached
+  }
+}
 function cleanLyricsText(value, max) {
   return String(value == null ? '' : value)
     .replace(/\r\n?/g, '\n')

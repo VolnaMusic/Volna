@@ -60,6 +60,62 @@ async function fetchJson(url, options = {}) {
   }
 }
 
+function electronNet() {
+  try {
+    const electron = require('electron');
+    if (electron && electron.net && typeof electron.net.fetch === 'function') return electron.net;
+  } catch (err) {
+    // Вне Electron используем обычный fetch
+  }
+  return null;
+}
+
+async function fetchExternal(url, options = {}) {
+  const net = electronNet();
+  const headers = {
+    'user-agent': 'Volna/1.0 (+local music app)',
+    accept: 'application/json',
+    ...(options.headers || {})
+  };
+  const doFetch = async () => {
+    const res = await (net
+      ? net.fetch(url, { method: options.method || 'GET', headers, redirect: 'follow' })
+      : fetch(url, { method: options.method || 'GET', headers, redirect: 'follow' }));
+    if (!res.ok) {
+      const error = new Error(`HTTP ${res.status} for ${url}`);
+      error.status = res.status;
+      throw error;
+    }
+    const text = await res.text();
+    return { ok: true, status: res.status, text, headers: res.headers };
+  };
+  const timeoutMs = Number(options.timeout) || 12000;
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Timeout for ${url}`);
+      error.status = 0;
+      reject(error);
+    }, timeoutMs);
+  });
+  try {
+    const response = await Promise.race([doFetch(), timeoutPromise]);
+    return response;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchExternalJson(url, options = {}) {
+  const response = await fetchExternal(url, options);
+  try {
+    return JSON.parse(response.text);
+  } catch (err) {
+    const error = new Error(`Invalid JSON for ${url}`);
+    throw error;
+  }
+}
+
 function id(prefix = '') {
   return prefix + crypto.randomBytes(9).toString('hex');
 }
@@ -112,6 +168,8 @@ module.exports = {
   cacheSet,
   clamp,
   escapeHtml,
+  fetchExternal,
+  fetchExternalJson,
   fetchJson,
   hashPassword,
   id,

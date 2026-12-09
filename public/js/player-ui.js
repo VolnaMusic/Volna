@@ -1518,6 +1518,11 @@ function refreshNowPlayingTime() {
   }
 }
 
+function npLyricsSourceNote(data) {
+  if (data && data.source === 'genius') return 'Источник: Genius — синхронизация недоступна, показываем обычный текст';
+  return 'Синхронизация недоступна — показываем обычный текст';
+}
+
 async function loadNowPlayingLyrics(force = false) {
   const body = document.getElementById('npLyricsBody');
   if (!body || !nowPlayingOpen) return;
@@ -1554,7 +1559,7 @@ async function loadNowPlayingLyrics(force = false) {
       .split(/\n\s*\n/)
       .filter(Boolean)
       .map((block) => `<p class="lyrics-paragraph">${esc(block)}</p>`)
-      .join('') + '<p class="lyrics-note">Синхронизация недоступна — показываем обычный текст</p>';
+      .join('') + `<p class="lyrics-note">${npLyricsSourceNote(data)}</p>`;
   } else {
     body.innerHTML = '<p class="lyrics-state">Текст песни не найден</p>';
   }
@@ -1700,7 +1705,9 @@ function renderKaraokeLyrics() {
       .filter(Boolean)
       .map((block) => `<p class="karaoke__plain">${esc(block)}</p>`)
       .join('');
-    note.textContent = 'Синхронизация недоступна — показываем обычный текст';
+    note.textContent = karaokeData.source === 'genius'
+      ? 'Источник: Genius — синхронизация недоступна, показываем обычный текст'
+      : 'Синхронизация недоступна — показываем обычный текст';
   } else {
     holder.innerHTML = '<p class="karaoke__empty">Текст песни не найден</p>';
     note.textContent = '';
