@@ -37,16 +37,33 @@ async function cached(key, ttlMs, producer) {
 
 async function fetchStream(url, options = {}) {
   const net = electronNet();
-  const impl = net && typeof net.fetch === 'function' ? net.fetch.bind(net) : fetch;
   const headers = {
     'user-agent': 'Volna/1.0 (+local music app)',
     ...(options.headers || {})
   };
   const timeout = Number(options.timeout) || 0;
+  const baseOpts = { ...options, headers };
+  // electron.net.fetch may not support AbortSignal reliably; avoid passing it there.
+  const netOpts = { ...baseOpts };
   const controller = timeout > 0 ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+  const nodeOpts = { ...baseOpts, signal: controller ? controller.signal : options.signal };
   try {
-    return await impl(url, { ...options, headers, signal: controller ? controller.signal : options.signal });
+    if (net && typeof net.fetch === 'function') {
+      try {
+        const req = net.fetch(url, netOpts);
+        if (timeout > 0) {
+          return await Promise.race([
+            req,
+            new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error(`Timeout for ${url}`), { status: 0 })), timeout))
+          ]);
+        }
+        return await req;
+      } catch (err) {
+        // fallback to node fetch if electron.net fails
+      }
+    }
+    return await fetch(url, nodeOpts);
   } finally {
     if (timer) clearTimeout(timer);
   }
