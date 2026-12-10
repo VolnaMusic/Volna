@@ -8,7 +8,7 @@ const providers = require('./providers');
 const proxyPool = require('./proxy-pool');
 const moderation = require('./moderation');
 const genius = require('./genius');
-const { cached, cacheGet, cacheSet, fetchJson } = require('./util');
+const { cached, cacheGet, cacheSet, fetchJson, fetchStream } = require('./util');
 const pkg = require('../package.json');
 
 function createMusicRouter({ config, requireAuth, socialStore }) {
@@ -204,7 +204,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
     try {
       const headers = { 'user-agent': 'Mozilla/5.0 (Volna/1.0)', accept: '*/*' };
       if (req.headers.range) headers.range = req.headers.range;
-      const upstream = await fetch(target, { headers, redirect: 'follow' });
+      const upstream = await fetchStream(target, { headers, redirect: 'follow' });
       if (!upstream.ok) {
         return res.status(upstream.status === 403 ? 403 : 502).json({ error: `Источник ответил ${upstream.status}` });
       }
@@ -277,7 +277,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
-      const upstream = await fetch(url, {
+      const upstream = await fetchStream(url, {
         signal: controller.signal,
         headers: { 'user-agent': 'Volna/1.0', accept: 'image/*' }
       });
@@ -456,7 +456,7 @@ async function proxyStream(req, res, url, agent = null) {
       responseHeaders = { get: (name) => upstream.headers[name] };
       body = upstream.body;
     } else {
-      const upstream = await fetch(url, { headers, redirect: 'follow', signal: controller.signal });
+      const upstream = await fetchStream(url, { headers, redirect: 'follow', signal: controller.signal });
       status = upstream.status;
       responseHeaders = upstream.headers;
       body = Readable.fromWeb(upstream.body);

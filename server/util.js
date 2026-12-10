@@ -35,16 +35,32 @@ async function cached(key, ttlMs, producer) {
   return value;
 }
 
+async function fetchStream(url, options = {}) {
+  const net = electronNet();
+  const impl = net && typeof net.fetch === 'function' ? net.fetch.bind(net) : fetch;
+  const headers = {
+    'user-agent': 'Volna/1.0 (+local music app)',
+    ...(options.headers || {})
+  };
+  const timeout = Number(options.timeout) || 0;
+  const controller = timeout > 0 ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+  try {
+    return await impl(url, { ...options, headers, signal: controller ? controller.signal : options.signal });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function fetchJson(url, options = {}) {
   const timeout = options.timeout || 9000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const res = await fetch(url, {
+    const res = await fetchStream(url, {
       ...options,
       signal: controller.signal,
       headers: {
-        'user-agent': 'Volna/1.0 (+local music app)',
         accept: 'application/json',
         ...(options.headers || {})
       }
@@ -171,6 +187,7 @@ module.exports = {
   fetchExternal,
   fetchExternalJson,
   fetchJson,
+  fetchStream,
   hashPassword,
   id,
   randomToken,

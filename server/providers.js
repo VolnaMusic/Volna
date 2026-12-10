@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const https = require('https');
 const path = require('path');
 const { execFile } = require('child_process');
-const { cached, fetchJson } = require('./util');
+const { cached, fetchJson, fetchStream } = require('./util');
 const { connectedInfo, ensureAccessToken, providerConfigured } = require('./integrations');
 const { createProxyAgent, normalizeProxyUrl, requestText } = require('./proxy-agent');
 const proxyPool = require('./proxy-pool');
@@ -340,7 +340,7 @@ function yandexAgent(ctx) {
 async function bandcampFetch(url, ctx, options = {}) {
   const agent = bandcampAgent(ctx);
   if (!agent) {
-    const response = await fetch(url, options);
+    const response = await fetchStream(url, options);
     if (!response.ok) throw new Error(`Bandcamp: ответ ${response.status}`);
     return { status: response.status, text: await response.text() };
   }
@@ -676,7 +676,7 @@ let soundcloudClient = { value: '', expires: 0 };
 
 async function soundcloudClientId() {
   if (soundcloudClient.value && soundcloudClient.expires > Date.now()) return soundcloudClient.value;
-  const home = await fetch('https://soundcloud.com/', {
+  const home = await fetchStream('https://soundcloud.com/', {
     headers: { 'user-agent': DESKTOP_UA, 'accept-language': 'ru-RU,ru;q=0.9,en;q=0.8' }
   });
   if (!home.ok) throw new Error(`SoundCloud: ответ ${home.status}`);
@@ -692,7 +692,7 @@ async function soundcloudClientId() {
   const unique = [...new Set(scripts)].slice(0, 24);
   const responses = await Promise.allSettled(
     unique.map((src) =>
-      fetch(src, { headers: { 'user-agent': DESKTOP_UA, accept: '*/*' } }).then((res) =>
+      fetchStream(src, { headers: { 'user-agent': DESKTOP_UA, accept: '*/*' } }).then((res) =>
         res.ok ? res.text() : ''
       )
     )
@@ -713,7 +713,7 @@ async function soundcloudClientId() {
 async function soundcloudApi(path, retried = false) {
   const clientId = await soundcloudClientId();
   const url = `https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${clientId}`;
-  const response = await fetch(url, {
+  const response = await fetchStream(url, {
     headers: {
       'user-agent': DESKTOP_UA,
       accept: 'application/json',
@@ -757,7 +757,7 @@ async function soundcloudManifest(id) {
     const url = new URL(hls.url);
     url.searchParams.set('client_id', clientId);
     if (track.track_authorization) url.searchParams.set('track_authorization', track.track_authorization);
-    const response = await fetch(url, {
+    const response = await fetchStream(url, {
       headers: { 'user-agent': DESKTOP_UA, accept: 'application/json', referer: 'https://soundcloud.com/' }
     });
     if (!response.ok) throw new Error(`SoundCloud: ответ ${response.status}`);
@@ -799,7 +799,7 @@ async function spotifySearch(q, limit, ctx) {
     const key = clientId.slice(0, 8) + clientSecret.slice(0, 4);
     if (!spotifyToken.value || spotifyToken.expires < Date.now() || spotifyToken.key !== key) {
       const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-      const res = await fetch('https://accounts.spotify.com/api/token', {
+      const res = await fetchStream('https://accounts.spotify.com/api/token', {
         method: 'POST',
         headers: {
           authorization: `Basic ${auth}`,
@@ -959,7 +959,7 @@ async function vkBridgeSearch(q, limit, ctx) {
   if (!base) return [];
   const url = `${base}/search?q=${encodeURIComponent(q)}&count=${limit}`;
   const data = await cached(`vk:b:${url}:${limit}`, 8 * 60 * 1000, async () => {
-    const response = await fetch(url, {
+    const response = await fetchStream(url, {
       headers: { 'user-agent': DESKTOP_UA, accept: 'application/json' },
       signal: AbortSignal.timeout(12000)
     });
