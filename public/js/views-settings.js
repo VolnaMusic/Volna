@@ -230,13 +230,13 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('info')} О приложении</h2>
-        <p class="muted">Volna 1.0.8 · Electron · Windows и Linux</p>
+        <p class="muted">Volna 1.0.9 · Electron · Windows и Linux</p>
         <div class="settings-actions">
           <button class="btn btn--sm btn--ghost" data-whats-new>${icon('sparkles')} Что нового</button>
           <button class="btn btn--sm btn--ghost" data-open-github>${icon('external')} GitHub</button>
         </div>
       </section>
-      <p class="muted version-line">Volna 1.0.8</p>
+      <p class="muted version-line">Volna 1.0.9</p>
     </div>`;
 
   container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {
@@ -385,7 +385,7 @@ function bindModsSection(container) {
           <div class="mod-row__author muted">${esc(m.author || 'Volna')}${m.features && m.features['download-track'] ? ' · функция: скачать трек' : ''}${m.theme ? ' · тема' : ''}${m.cursor ? ' · курсор' : ''}</div>
         </div>
         <div class="mod-row__actions">
-          <label class="switch"><input type="checkbox" data-mod-toggle="${esc(m.id)}" ${m.enabled ? 'checked' : ''}><span></span></label>
+          <label class="mod-switch"><input type="checkbox" data-mod-toggle="${esc(m.id)}" ${m.enabled ? 'checked' : ''}><span></span></label>
           <button class="btn btn--sm btn--ghost" data-mod-export="${esc(m.id)}" title="Экспорт">${icon('download')}</button>
           <button class="btn btn--sm btn--ghost" data-mod-remove="${esc(m.id)}" title="Удалить">${icon('trash')}</button>
         </div>
