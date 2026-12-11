@@ -83,7 +83,22 @@ npm run build:linux   # Linux-артефакты в dist-linux
 npm run build:desktop-all
 ```
 
-В этой среде удалось собрать `dist-linux/Nothing-<версия>-x64.tar.gz` — переносимую сборку для Linux x64. Распакуйте архив и запустите `Nothing`. Цели AppImage и deb требуют прав на символические ссылки и утилиты `fpm`/Ruby, которых здесь нет; на Linux они собираются обычной командой `npm run build:linux`.
+В этой среде удалось собрать `dist-linux/Nothing-<версия>-x64.tar.gz` — переносимую сборку для Linux x64. Установка не нужна:
+
+```bash
+tar -xzf Nothing-1.1.0-x64.tar.gz
+cd Nothing-1.1.0-x64
+./nothing-music
+```
+
+Если Electron сообщает об ошибке sandbox, запустите `./nothing-music --no-sandbox` или выдайте права helper-бинарнику:
+
+```bash
+sudo chown root:root chrome-sandbox
+sudo chmod 4755 chrome-sandbox
+```
+
+Цели AppImage и deb требуют прав на символические ссылки и утилиты `fpm`/Ruby, которых здесь нет; на Linux они собираются обычной командой `npm run build:linux`.
 
 > Если сборка падает на распаковке `winCodeSign` с ошибкой создания символических ссылок (нет прав администратора), распакуйте кэш вручную без папки `darwin`:
 >
