@@ -15,6 +15,8 @@ let serverApp = null;
 let httpsProxy = null;
 let actualPort = config.port || 45871;
 let updatesBound = false;
+let normalBounds = null;
+let compact = false;
 let updateState = {
   status: 'idle',
   version: app.getVersion(),
@@ -24,7 +26,29 @@ let updateState = {
   portable: false
 };
 
-app.setName('Volna');
+app.setName('Nothing');
+
+// Move the profile created by previous Volna builds into the Nothing folder.
+// Accounts, library, settings and the encrypted data key survive the rename.
+try {
+  const appData = app.getPath('appData');
+  const legacyDir = path.join(appData, 'Volna');
+  const nothingDir = path.join(appData, 'Nothing');
+  if (fs.existsSync(legacyDir) && !fs.existsSync(nothingDir)) {
+    try {
+      fs.renameSync(legacyDir, nothingDir);
+    } catch {
+      try {
+        fs.cpSync(legacyDir, nothingDir, { recursive: true, errorOnExist: false });
+      } catch (err) {
+        console.warn('[migration] Не удалось перенести профиль Volna:', err.message);
+      }
+    }
+  }
+} catch {
+  // Migration is best-effort; a fresh profile still works.
+}
+
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('enable-features', 'HardwareMediaKeyHandling');
 
@@ -42,7 +66,7 @@ if (!gotLock) {
 
 function startServerOnce(port) {
   return new Promise((resolve, reject) => {
-    const dataDir = process.env.VOLNA_DATA || path.join(app.getPath('userData'), 'data');
+    const dataDir = process.env.NOTHING_DATA || process.env.VOLNA_DATA || path.join(app.getPath('userData'), 'data');
     fs.mkdirSync(dataDir, { recursive: true });
     const application = createApp({ dataDir, config });
     const host = String((config.network && config.network.host) || config.host || '127.0.0.1');
@@ -157,7 +181,7 @@ function configureUpdates() {
       status: 'downloaded',
       version: info.version,
       progress: 100,
-      message: 'Обновление загружено — перезапустите Volna'
+      message: 'Обновление загружено — перезапустите Nothing'
     })
   );
   autoUpdater.on('error', (err) =>
@@ -180,7 +204,7 @@ function createWindow() {
     show: false,
     frame: false,
     backgroundColor: '#0a0a0c',
-    title: 'Volna',
+    title: 'Nothing',
     icon: fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -232,6 +256,37 @@ ipcMain.handle('window:toggle-maximize', () => {
 });
 ipcMain.handle('window:close', () => mainWindow && mainWindow.close());
 ipcMain.handle('window:is-maximized', () => Boolean(mainWindow && mainWindow.isMaximized()));
+
+// Mini-player: shrink the window to a compact always-on-top strip.
+ipcMain.handle('window:set-compact', (event, enabled) => {
+  if (!mainWindow) return false;
+  const next = Boolean(enabled);
+  if (next === compact) return compact;
+  compact = next;
+  try {
+    if (next) {
+      normalBounds = mainWindow.getBounds();
+      mainWindow.setMinimumSize(360, 132);
+      mainWindow.setAlwaysOnTop(true, 'floating');
+      mainWindow.setResizable(false);
+      mainWindow.setBounds({ width: 460, height: 148 });
+    } else {
+      mainWindow.setResizable(true);
+      mainWindow.setAlwaysOnTop(false);
+      mainWindow.setMinimumSize(1040, 660);
+      if (normalBounds) mainWindow.setBounds(normalBounds);
+      else mainWindow.maximize();
+    }
+  } catch {
+    // Геометрия окна не критична — режим всё равно применится в UI.
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('window:compact', compact);
+  }
+  return compact;
+});
+
+ipcMain.handle('window:get-compact', () => compact);
 ipcMain.handle('shell:open-external', (event, url) => {
   if (/^https?:/i.test(String(url))) return shell.openExternal(String(url));
   return false;

@@ -1,0 +1,13 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "big-cover",
+  "name": "Big Cover",
+  "description": "Крупные обложки и большой «Сейчас играет»: альбомы занимают больше места, интерфейс становится обложкой.",
+  "theme": {
+    "vars": {}
+  },
+  "css": "body.mod-theme-big-cover .shelf__row { grid-auto-columns: 222px !important; gap: 20px !important; }\nbody.mod-theme-big-cover .cards-grid { grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)) !important; gap: 24px 20px !important; }\nbody.mod-theme-big-cover .card__title { font-size: 14.5px !important; margin-top: 12px !important; }\nbody.mod-theme-big-cover .card__sub { font-size: 12px !important; }\nbody.mod-theme-big-cover .card__art { border-radius: 22px !important; }\nbody.mod-theme-big-cover .card__play { width: 46px !important; height: 46px !important; }\nbody.mod-theme-big-cover .player__cover { width: 64px !important; height: 64px !important; flex-basis: 64px !important; border-radius: 12px !important; }\nbody.mod-theme-big-cover .now-playing__body { grid-template-columns: minmax(320px, 520px) minmax(0, 1fr) !important; }\nbody.mod-theme-big-cover .now-playing__art { border-radius: 26px !important; box-shadow: 0 50px 130px rgba(0,0,0,.7) !important; }\nbody.mod-theme-big-cover .now-playing__title { font-size: clamp(32px, 4.6vw, 58px) !important; }\nbody.mod-theme-big-cover .playlist-hero__art { width: 240px !important; height: 240px !important; }\nbody.mod-theme-big-cover .result-best { grid-template-columns: 228px 1fr !important; }"
+}

@@ -2,6 +2,8 @@
 
 const express = require('express');
 const https = require('https');
+const fs = require('fs');
+const path = require('path');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const providers = require('./providers');
@@ -17,7 +19,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
 
   router.get('/config', (req, res) => {
     res.json({
-      app: 'Volna',
+      app: 'Nothing',
       version: pkg.version,
       google: Boolean(config.google && config.google.clientId),
       redirectUri: config.google && config.google.redirectUri,
@@ -33,6 +35,47 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
   router.get('/providers', requireAuth, (req, res) => {
     const ctx = providers.ctxFor(config, req.ud.integrations, req.ud.settings);
     res.json({ providers: providers.providerStatus(ctx), modes: providers.MODES });
+  });
+
+  const modsDir = path.join(__dirname, '..', 'public', 'mods');
+  const modsSite = 'https://nothingii.github.io/Nothing/mods';
+
+  // Bundled mods + the published catalog on GitHub Pages, merged by id.
+  router.get('/mods/catalog', async (req, res) => {
+    let bundled = [];
+    let remote = [];
+    try {
+      bundled = JSON.parse(fs.readFileSync(path.join(modsDir, 'index.json'), 'utf8'));
+    } catch {
+      bundled = [];
+    }
+    try {
+      const data = await fetchJson(`${modsSite}/index.json`, { timeout: 6000 });
+      if (Array.isArray(data)) remote = data;
+    } catch {
+      // Офлайн — каталог всё равно отдаём из сборки.
+    }
+    const map = new Map();
+    for (const item of Array.isArray(bundled) ? bundled : []) {
+      if (item && item.id) map.set(item.id, { ...item, source: 'bundled' });
+    }
+    for (const item of remote) {
+      if (!item || !item.id) continue;
+      const previous = map.get(item.id);
+      map.set(item.id, { ...item, ...(previous || {}), source: previous ? 'bundled' : 'remote' });
+    }
+    const list = Array.from(map.values()).map((item) => {
+      const file = String(item.file || `mods/${item.id}.vmod`).replace(/^\/+/, '');
+      const name = path.basename(file);
+      const localPath = path.join(modsDir, name);
+      const hasLocal = fs.existsSync(localPath);
+      return {
+        ...item,
+        localUrl: hasLocal ? `/mods/${name}` : '',
+        remoteUrl: `${modsSite}/${encodeURIComponent(name)}`
+      };
+    });
+    res.json({ mods: list, remote: remote.length > 0 });
   });
 
   router.get('/proxies/status', requireAuth, async (req, res) => {
@@ -202,7 +245,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
       return res.status(403).json({ error: 'Источник не разрешён' });
     }
     try {
-      const headers = { 'user-agent': 'Mozilla/5.0 (Volna/1.0)', accept: '*/*' };
+      const headers = { 'user-agent': 'Mozilla/5.0 (Nothing/1.1)', accept: '*/*' };
       if (req.headers.range) headers.range = req.headers.range;
       const upstream = await fetchStream(target, { headers, redirect: 'follow' });
       if (!upstream.ok) {
@@ -267,7 +310,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
     const agent = isYandex ? providers.yandexMediaProxy(ctx).agent : null;
     try {
       if (agent) {
-        const upstream = await httpsStream(url, { 'user-agent': 'Volna/1.0', accept: 'image/*' }, agent);
+        const upstream = await httpsStream(url, { 'user-agent': 'Nothing/1.1', accept: 'image/*' }, agent);
         if (upstream.status < 200 || upstream.status >= 300) return res.status(upstream.status).end();
         res.setHeader('content-type', upstream.headers['content-type'] || 'image/jpeg');
         res.setHeader('cache-control', 'public, max-age=2592000, immutable');
@@ -279,7 +322,7 @@ function createMusicRouter({ config, requireAuth, socialStore }) {
       const timer = setTimeout(() => controller.abort(), 12000);
       const upstream = await fetchStream(url, {
         signal: controller.signal,
-        headers: { 'user-agent': 'Volna/1.0', accept: 'image/*' }
+        headers: { 'user-agent': 'Nothing/1.1', accept: 'image/*' }
       });
       clearTimeout(timer);
       if (!upstream.ok) return res.status(upstream.status).end();
@@ -442,7 +485,7 @@ async function proxyStream(req, res, url, agent = null) {
   res.on('close', onClose);
   try {
     const headers = {
-      'user-agent': 'Volna/1.0 (music app)',
+      'user-agent': 'Nothing/1.1 (music app)',
       accept: '*/*'
     };
     if (req.headers.range) headers.range = req.headers.range;

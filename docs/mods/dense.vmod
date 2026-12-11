@@ -1,0 +1,17 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "dense",
+  "name": "Dense",
+  "description": "Плотный интерфейс: компактные отступы, меньше обложки и больше строк на экране. Для больших библиотек.",
+  "theme": {
+    "vars": {
+      "--radius": "10px",
+      "--radius-sm": "8px",
+      "--radius-lg": "14px"
+    }
+  },
+  "css": "body.mod-theme-dense .page { padding: 14px 20px 32px !important; }\nbody.mod-theme-dense .sidebar { width: 228px !important; flex-basis: 228px !important; }\nbody.mod-theme-dense .nav-item { padding-top: 6px !important; padding-bottom: 6px !important; font-size: 12.5px !important; }\nbody.mod-theme-dense .side-link { padding-top: 5px !important; padding-bottom: 5px !important; }\nbody.mod-theme-dense .shelf__row { grid-auto-columns: 138px !important; gap: 12px !important; }\nbody.mod-theme-dense .cards-grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)) !important; gap: 14px 12px !important; }\nbody.mod-theme-dense .card__title { font-size: 12px !important; margin-top: 7px !important; }\nbody.mod-theme-dense .card__sub { font-size: 10.5px !important; }\nbody.mod-theme-dense .section-head { margin: 24px 0 10px !important; }\nbody.mod-theme-dense .greeting { padding: 4px 2px 18px !important; }\nbody.mod-theme-dense .track { min-height: 44px !important; }\nbody.mod-theme-dense .track__cover { width: 32px !important; height: 32px !important; flex-basis: 32px !important; }\nbody.mod-theme-dense .player { --player-h: 82px; }\nbody.mod-theme-dense .player__cover { width: 44px !important; height: 44px !important; flex-basis: 44px !important; }\nbody.mod-theme-dense .glyph-viz--bar { height: 12px !important; }\nbody.mod-theme-dense .settings-section { padding: 16px !important; }\nbody.mod-theme-dense .stat-hero { gap: 8px !important; }\nbody.mod-theme-dense .stat-hero__card { min-height: 100px !important; padding: 14px !important; }\nbody.mod-theme-dense .stat-block { padding: 14px !important; }\nbody.mod-theme-dense .stat-chart { height: 88px !important; }\nbody.mod-theme-dense .mod-catalog { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; }"
+}

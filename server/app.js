@@ -95,7 +95,20 @@ function createApp({ dataDir, config } = {}) {
   const cfg = config || loadConfig();
   fs.mkdirSync(dataDir, { recursive: true });
   const dataKey = ensureDataKey(dataDir);
-  const store = new Store(path.join(dataDir, 'volna.json'), dataKey);
+  const storeFile = path.join(dataDir, 'nothing.json');
+  const legacyStoreFile = path.join(dataDir, 'volna.json');
+  if (!fs.existsSync(storeFile) && fs.existsSync(legacyStoreFile)) {
+    try {
+      fs.renameSync(legacyStoreFile, storeFile);
+    } catch {
+      try {
+        fs.copyFileSync(legacyStoreFile, storeFile);
+      } catch (err) {
+        console.warn('[store] Не удалось перенести базу Volna:', err.message);
+      }
+    }
+  }
+  const store = new Store(storeFile, dataKey);
   ensureOwner(store);
   store.flush();
   const publicDir = path.join(__dirname, '..', 'public');
@@ -120,7 +133,7 @@ function createApp({ dataDir, config } = {}) {
   app.get('/api/health', (req, res) => {
     res.json({
       ok: true,
-      app: 'Volna',
+      app: 'Nothing',
       version: require('../package.json').version,
       uptime: Math.round(process.uptime()),
       memoryMb: Math.round(process.memoryUsage().rss / 1048576),

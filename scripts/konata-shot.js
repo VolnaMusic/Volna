@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = process.env.VOLNA_SMOKE_URL || 'http://127.0.0.1:45871';
+const BASE = process.env.NOTHING_SMOKE_URL || process.env.VOLNA_SMOKE_URL || 'http://127.0.0.1:45871';
 const OUT = process.env.KONATA_SHOT_DIR || path.join(__dirname, '..', 'tmp-shots');
 const THEME = process.env.SHOT_THEME || 'konata';
 
@@ -47,9 +47,9 @@ async function run() {
     });
     const data = await res.json();
     if (!data.token) return { ok: false, data };
-    localStorage.setItem('volna.token', data.token);
-    const current = JSON.parse(localStorage.getItem('volna.settings') || '{}');
-    localStorage.setItem('volna.settings', JSON.stringify({ ...current, theme: '${THEME}', coverBackground: false }));
+    localStorage.setItem('nothing.token', data.token);
+    const current = JSON.parse(localStorage.getItem('nothing.settings') || '{}');
+    localStorage.setItem('nothing.settings', JSON.stringify({ ...current, theme: '${THEME}', coverBackground: false }));
     return { ok: true, login };
   })()`);
   console.log('register', JSON.stringify(reg));

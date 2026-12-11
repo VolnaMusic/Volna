@@ -178,7 +178,7 @@ export async function renderHome(root) {
 }
 
 export async function renderWave(root) {
-  const savedMode = localStorage.getItem('volna.waveMode') || 'normal';
+  const savedMode = localStorage.getItem('nothing.waveMode') || 'normal';
   root.innerHTML = `<div class="page-enter">
     <div class="page-head">
       <div>
@@ -275,7 +275,7 @@ export async function renderWave(root) {
   root.querySelectorAll('[data-mode]').forEach((button) => {
     button.addEventListener('click', () => {
       mode = button.dataset.mode;
-      localStorage.setItem('volna.waveMode', mode);
+      localStorage.setItem('nothing.waveMode', mode);
       root.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-active', b === button));
       load(false);
     });

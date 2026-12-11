@@ -1,0 +1,19 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "redline",
+  "name": "Redline",
+  "description": "Агрессивная версия Nothing OS: красные линии, красная сетка и акцент на каждом элементе управления.",
+  "theme": {
+    "vars": {
+      "--accent": "#ff1a24",
+      "--accent-2": "#ff6b70",
+      "--accent-rgb": "255,26,36",
+      "--accent-ink": "#ffffff",
+      "--nothing-red": "#ff1a24"
+    }
+  },
+  "css": "body.mod-theme-redline { --nothing-red: #ff1a24; --nothing-grid: rgba(255,26,36,.12); }\nbody.mod-theme-redline .backdrop::before { background-image: radial-gradient(circle, rgba(255,26,36,.16) 1px, transparent 1.4px) !important; background-size: 20px 20px !important; }\nbody.mod-theme-redline .titlebar { border-bottom-color: rgba(255,26,36,.35) !important; }\nbody.mod-theme-redline .sidebar { border-right-color: rgba(255,26,36,.32) !important; }\nbody.mod-theme-redline .player { border-top-color: rgba(255,26,36,.35) !important; }\nbody.mod-theme-redline .nav-item.is-active { background: #ff1a24 !important; color: #fff !important; }\nbody.mod-theme-redline .nav-item.is-active::before { background: #fff !important; }\nbody.mod-theme-redline .side-link.is-active { background: rgba(255,26,36,.14) !important; color: #ff9a9e !important; }\nbody.mod-theme-redline .sidebar__brand { color: #ff5a60 !important; text-shadow: 0 0 18px rgba(255,26,36,.5); }\nbody.mod-theme-redline .page-title, body.mod-theme-redline .section-title { color: #ff6b70; }\nbody.mod-theme-redline .card:hover .card__art { border-color: rgba(255,26,36,.7) !important; box-shadow: 0 0 0 1px rgba(255,26,36,.35), 0 24px 50px rgba(255,26,36,.12) !important; }\nbody.mod-theme-redline .player__progressFill { background: repeating-linear-gradient(90deg,#ff1a24 0 4px,transparent 4px 8px) !important; }\nbody.mod-theme-redline .stat-dot.is-on { background: #ff1a24 !important; }\nbody.mod-theme-redline .stat-hero__card--accent { background: linear-gradient(140deg,#ff1a24,#6d0004) !important; }"
+}

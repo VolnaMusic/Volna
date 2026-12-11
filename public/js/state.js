@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { esc, icon, openModal, toast, coverFallback } from './ui.js';
 
 const THEMES = {
+  nothing: { accent: '#d71921', accent2: '#ff4d55', rgb: '215,25,33' },
   crimson: { accent: '#ff2d55', accent2: '#ff7a9c', rgb: '255,45,85' },
   violet: { accent: '#a855f7', accent2: '#c084fc', rgb: '168,85,247' },
   emerald: { accent: '#10b981', accent2: '#34d399', rgb: '16,185,129' },
@@ -25,6 +26,10 @@ const THEMES = {
 const ANIME_THEMES = ['konata', 'miyuki', 'tsukasa', 'kagami'];
 
 const FONTS = {
+  nothing: {
+    font: '"Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
+    display: '"Doto", "Inter", "Cascadia Mono", ui-monospace, monospace'
+  },
   system: {
     font: '"Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
     display: '"Cascadia Mono", "Consolas", ui-monospace, monospace'
@@ -40,24 +45,24 @@ const FONTS = {
 };
 
 const DEFAULT_SETTINGS = {
-  theme: 'konata',
-  font: 'system',
+  theme: 'nothing',
+  font: 'nothing',
   backgroundUrl: '',
-  blur: 26,
-  panelOpacity: 0.56,
+  blur: 0,
+  panelOpacity: 0.72,
   playlistPosition: 'end',
   reducedMotion: false,
   bassBoost: false,
   volume: 0.8,
   ratePreset: 'normal',
   language: 'ru',
-  coverBackground: true,
+  coverBackground: false,
   proxyStreams: true,
   autoProxy: true,
   vkBridgeUrl: '',
-  amoled: false,
-  gradientFrom: '#ff2d55',
-  gradientTo: '#5a3cc8',
+  amoled: true,
+  gradientFrom: '#d71921',
+  gradientTo: '#1a1a1a',
   backgroundVideoUrl: '',
   funMode: false,
   eqPreset: 'flat',
@@ -75,12 +80,15 @@ const DEFAULT_SETTINGS = {
   accentColor: '',
   karaokeFontSize: 22,
   seekStep: 5,
-  volumeStep: 0.05
+  volumeStep: 0.05,
+  crossfade: 0,
+  visualizer: true,
+  migratedNothing: false
 };
 
 export const state = {
   user: null,
-  settings: { ...DEFAULT_SETTINGS, ...safeParse(localStorage.getItem('volna.settings')) },
+  settings: { ...DEFAULT_SETTINGS, ...safeParse(localStorage.getItem('nothing.settings')) },
   library: { likes: [], playlists: [], uploads: [], history: [], stats: {} },
   liked: new Set(),
   providers: {},
@@ -157,6 +165,17 @@ export function fontList() {
 
 export function applySettings(settings = state.settings) {
   state.settings = { ...DEFAULT_SETTINGS, ...settings };
+  // One-time move from the old default theme to the Nothing OS skin.
+  if (!state.settings.migratedNothing) {
+    state.settings.migratedNothing = true;
+    if (!state.settings.theme || state.settings.theme === 'konata') {
+      state.settings.theme = 'nothing';
+      state.settings.font = 'nothing';
+      state.settings.amoled = true;
+      state.settings.coverBackground = false;
+      state.settings.blur = 0;
+    }
+  }
   const root = document.documentElement;
   const theme = THEMES[state.settings.theme] || THEMES.konata;
   const custom = /^#?[\da-f]{6}$/i.test(String(state.settings.accentColor || '').trim())
@@ -181,10 +200,11 @@ export function applySettings(settings = state.settings) {
   document.body.classList.toggle('amoled', Boolean(state.settings.amoled));
   document.body.classList.toggle('disco-mode', Boolean(state.settings.funMode));
   document.body.classList.toggle('anime-theme', ANIME_THEMES.includes(state.settings.theme));
+  document.body.classList.toggle('theme-nothing', state.settings.theme === 'nothing');
   for (const id of ANIME_THEMES) {
     document.body.classList.toggle(`theme-${id}`, state.settings.theme === id);
   }
-  localStorage.setItem('volna.settings', JSON.stringify(state.settings));
+  localStorage.setItem('nothing.settings', JSON.stringify(state.settings));
   api.useProxy = state.settings.proxyStreams !== false;
   updateBackdrop();
 }
@@ -320,7 +340,7 @@ export async function loadProviders(force = false) {
 export function sourceShort(track) {
   const provider = state.providers[track.source];
   if (provider && provider.short) return provider.short;
-  const map = { deezer: 'DZ', itunes: 'AM', youtube: 'YT', yandex: 'Я', vk: 'VK', bandcamp: 'BC', soundcloud: 'SC', spotify: 'SP', local: 'ФАЙЛ', shared: 'VOLNA' };
+  const map = { deezer: 'DZ', itunes: 'AM', youtube: 'YT', yandex: 'Я', vk: 'VK', bandcamp: 'BC', soundcloud: 'SC', spotify: 'SP', local: 'ФАЙЛ', shared: 'NTH' };
   return map[track.source] || '•';
 }
 
@@ -337,9 +357,9 @@ export function sourceName(track) {
     soundcloud: 'SoundCloud',
     spotify: 'Spotify',
     local: 'Загрузки',
-    shared: 'Площадка Volna'
+    shared: 'Площадка Nothing'
   };
-  return map[track.source] || track.sourceName || 'Volna';
+  return map[track.source] || track.sourceName || 'Nothing';
 }
 
 export async function openAddToPlaylist(track) {

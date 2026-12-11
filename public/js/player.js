@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { toast } from './ui.js';
 import { on, state } from './state.js';
+import { listenStats } from './stats.js';
 
 export const SPEED_PRESETS = {
   slowed: { rate: 0.82, preserve: false, label: 'Slowed', hint: '0.82×' },
@@ -22,17 +23,17 @@ export class Player extends EventTarget {
     this.audio = new Audio();
     this.audio.preload = 'auto';
     this.audio.crossOrigin = 'anonymous';
-    this.audio.volume = clamp(Number(localStorage.getItem('volna.volume') ?? 0.8), 0, 1);
+    this.audio.volume = clamp(Number(localStorage.getItem('nothing.volume') ?? 0.8), 0, 1);
     this.queue = [];
     this.index = -1;
     this.order = [];
     this.orderPos = -1;
     this.context = {};
     this.shuffle = false;
-    this.repeat = localStorage.getItem('volna.repeat') || 'off';
+    this.repeat = localStorage.getItem('nothing.repeat') || 'off';
     this.muted = false;
     this.lastVolume = this.audio.volume || 0.8;
-    this.preset = localStorage.getItem('volna.preset') || 'normal';
+    this.preset = localStorage.getItem('nothing.preset') || 'normal';
     this.duration = 0;
     this.playing = false;
     this.loading = false;
@@ -45,11 +46,11 @@ export class Player extends EventTarget {
     this.bassBoost = false;
     // Settings are authoritative when already loaded; localStorage is a fallback.
     const settingsEq = state && state.settings && state.settings.eqPreset;
-    const storedEq = (settingsEq && EQ_PRESETS[settingsEq] ? settingsEq : null) || localStorage.getItem('volna.eqPreset');
+    const storedEq = (settingsEq && EQ_PRESETS[settingsEq] ? settingsEq : null) || localStorage.getItem('nothing.eqPreset');
     this.eqPreset = EQ_PRESETS[storedEq] ? storedEq : 'flat';
     this.eqGains = null;
     try {
-      const savedGains = JSON.parse(localStorage.getItem('volna.eqGains') || 'null');
+      const savedGains = JSON.parse(localStorage.getItem('nothing.eqGains') || 'null');
       if (savedGains && ['low', 'mid', 'high'].every((key) => Number.isFinite(Number(savedGains[key])))) {
         this.eqGains = { low: Number(savedGains.low), mid: Number(savedGains.mid), high: Number(savedGains.high) };
       }
@@ -58,7 +59,7 @@ export class Player extends EventTarget {
     }
     if (this.eqPreset === 'custom' && !this.eqGains) this.eqPreset = 'flat';
     const settingsReverb = state && state.settings && typeof state.settings.reverb === 'boolean' ? state.settings.reverb : null;
-    this.reverb = settingsReverb == null ? localStorage.getItem('volna.reverb') === 'true' : settingsReverb;
+    this.reverb = settingsReverb == null ? localStorage.getItem('nothing.reverb') === 'true' : settingsReverb;
     this.midNode = null;
     this.highNode = null;
     this.dryGain = null;
@@ -72,11 +73,21 @@ export class Player extends EventTarget {
     this.sleepTracksLeft = 0;
     this.loopA = null;
     this.loopB = null;
-    this.mono = localStorage.getItem('volna.mono') === 'true';
+    this.mono = localStorage.getItem('nothing.mono') === 'true';
     this.monoNode = null;
-    this.reverbAmount = clamp(localStorage.getItem('volna.reverbAmount') ?? 0.24, 0, 0.6);
+    this.reverbAmount = clamp(localStorage.getItem('nothing.reverbAmount') ?? 0.24, 0, 0.6);
+    this.crossfade = clamp(Number(state.settings && state.settings.crossfade) || 0, 0, 12);
+    this._crossfading = false;
+    this._crossfadeToken = 0;
+    this._crossfadeVolume = null;
+    this._shadowAudio = null;
+    this._quietResume = false;
+    this._lastTick = 0;
+    this.visualizer = !(state.settings && state.settings.visualizer === false);
+    this.analyser = null;
+    this.analyserData = null;
     const settingsAutoplay = state && state.settings ? state.settings.autoplayRadio : null;
-    this.autoplayRadio = settingsAutoplay == null ? localStorage.getItem('volna.autoplayRadio') === 'true' : Boolean(settingsAutoplay);
+    this.autoplayRadio = settingsAutoplay == null ? localStorage.getItem('nothing.autoplayRadio') === 'true' : Boolean(settingsAutoplay);
     this._radioBusy = false;
     this._positionAt = 0;
     this._pendingResume = 0;
@@ -86,8 +97,8 @@ export class Player extends EventTarget {
     window.addEventListener('beforeunload', () => this._persistQueue());
     on('library', () => this._restoreLocalHistory());
     if (this.preset === 'custom') {
-      this.rate = clamp(Number(localStorage.getItem('volna.rate')) || 1, 0.5, 2);
-      this.preservePitch = localStorage.getItem('volna.pitch') !== 'false';
+      this.rate = clamp(Number(localStorage.getItem('nothing.rate')) || 1, 0.5, 2);
+      this.preservePitch = localStorage.getItem('nothing.pitch') !== 'false';
       this.applyRate();
     } else {
       this._applyPreset(this.preset, false);
@@ -155,19 +166,174 @@ export class Player extends EventTarget {
       }
     }
     const track = this.current;
+    // Listening stats: only count continuous playback, not seeks.
+    const delta = Number(audio.currentTime) - Number(this._lastTick || 0);
+    this._lastTick = Number(audio.currentTime) || 0;
+    if (track && !audio.paused && delta > 0 && delta < 3) listenStats.addSeconds(track, delta);
     if (track && track.id && !audio.paused && audio.currentTime > 5 && Date.now() - this._positionAt > 4000) {
       this._positionAt = Date.now();
       this._rememberPosition(track, audio.currentTime);
     }
+    this._maybeCrossfade();
+  }
+
+  /* ----------------------------- Crossfade ----------------------------- */
+
+  setCrossfade(seconds) {
+    this.crossfade = clamp(Number(seconds) || 0, 0, 12);
+    this._syncSetting('crossfade', this.crossfade);
+    this.dispatchEvent(new CustomEvent('mode'));
+    return this.crossfade;
+  }
+
+  _maybeCrossfade() {
+    if (!this.crossfade || this._crossfading) return;
+    if (this.repeat === 'one') return;
+    if (this.sleepMode === 'track') return;
+    if (!this.hasNext) return;
+    const duration = Number(this.duration) || Number(this.audio.duration) || 0;
+    if (!duration) return;
+    const remaining = duration - this.audio.currentTime;
+    if (remaining > this.crossfade || remaining < 0.4) return;
+    this._runCrossfade();
+  }
+
+  _nextAutoIndex() {
+    let pos = this.orderPos + 1;
+    if (pos >= this.order.length) {
+      if (this.repeat !== 'all') return -1;
+      pos = 0;
+    }
+    return this.order[pos];
+  }
+
+  _stopShadow() {
+    const shadow = this._shadowAudio;
+    this._shadowAudio = null;
+    if (!shadow) return;
+    try {
+      shadow.pause();
+      shadow.removeAttribute('src');
+      shadow.load();
+    } catch {
+      // тень уже остановлена
+    }
+  }
+
+  _runCrossfade() {
+    const nextIndex = this._nextAutoIndex();
+    if (nextIndex < 0) {
+      this._crossfading = false;
+      this.next(true);
+      return;
+    }
+    this._crossfading = true;
+    const token = ++this._crossfadeToken;
+    const seconds = Math.max(1, Math.min(this.crossfade, 12));
+    const target = this.audio.volume;
+    this._crossfadeVolume = target;
+
+    // Второй поток играет параллельно — это настоящий кроссфейд, а не пауза.
+    // HLS оставляем на плавном затухании: у SoundCloud свой загрузчик.
+    const nextTrack = this.queue[nextIndex];
+    const isHls = nextTrack && (nextTrack.source === 'soundcloud' || String(nextTrack.audio || '').startsWith('soundcloud:'));
+    const stream = nextTrack ? api.streamUrl(nextTrack) : '';
+    if (stream && !isHls) {
+      try {
+        const shadow = new Audio(stream);
+        shadow.crossOrigin = 'anonymous';
+        shadow.preload = 'auto';
+        shadow.volume = 0;
+        this._shadowAudio = shadow;
+        const started = shadow.play();
+        if (started && typeof started.catch === 'function') started.catch(() => {});
+      } catch {
+        this._stopShadow();
+      }
+    }
+
+    const startedAt = Date.now();
+    const step = () => {
+      if (token !== this._crossfadeToken || !this._crossfading) {
+        this._stopShadow();
+        return;
+      }
+      const progress = Math.min(1, (Date.now() - startedAt) / (seconds * 1000));
+      if (this.audio.paused && !this.audio.ended && progress < 1) {
+        // Пауза во время кроссфейда — возвращаем громкость и не переключаем трек.
+        this._crossfading = false;
+        this._crossfadeToken += 1;
+        this._stopShadow();
+        this.audio.volume = target;
+        this._crossfadeVolume = null;
+        return;
+      }
+      this.audio.volume = Math.max(0, target * (1 - progress));
+      if (this._shadowAudio) this._shadowAudio.volume = Math.max(0, Math.min(1, target * progress));
+      if (progress < 1) {
+        setTimeout(step, 60);
+      } else {
+        const shadow = this._shadowAudio;
+        let startAt = 0;
+        if (shadow && shadow.readyState >= 2) {
+          try {
+            startAt = Math.max(0, shadow.currentTime - 0.05);
+          } catch {
+            startAt = 0;
+          }
+        }
+        this._stopShadow();
+        this._crossfading = false;
+        this.orderPos = this.order.indexOf(nextIndex);
+        this.index = nextIndex;
+        this.load(true, startAt);
+        this.dispatchEvent(new CustomEvent('queue'));
+        this._schedulePersist();
+        this._fadeIn(target);
+      }
+    };
+    step();
+  }
+
+  _fadeIn(target) {
+    const goal = clamp(Number(target) || Number(this.audio.volume) || 0.8, 0, 1);
+    const duration = Math.min(1800, Math.max(600, this.crossfade * 1000));
+    const startedAt = Date.now();
+    const token = this.playToken;
+    this._crossfadeVolume = goal;
+    this.audio.volume = 0;
+    const step = () => {
+      if (token !== this.playToken) return;
+      const progress = Math.min(1, (Date.now() - startedAt) / duration);
+      this.audio.volume = Math.max(0, Math.min(1, goal * progress));
+      if (progress < 1) {
+        setTimeout(step, 60);
+      } else {
+        this.audio.volume = goal;
+        this._crossfadeVolume = null;
+      }
+    };
+    step();
+  }
+
+  setVisualizer(enabled) {
+    this.visualizer = Boolean(enabled);
+    if (this.visualizer) this.ensureGraph();
+    this._syncSetting('visualizer', this.visualizer);
+    this.dispatchEvent(new CustomEvent('mode'));
   }
 
   _applyPendingResume() {
     const resume = Number(this._pendingResume) || 0;
+    const quiet = this._quietResume;
     this._pendingResume = 0;
+    this._quietResume = false;
     if (!resume) return;
     try {
       this.audio.currentTime = resume;
-      toast(`Продолжаю с ${Math.floor(resume / 60)}:${String(Math.floor(resume % 60)).padStart(2, '0')}`, 'info', 2200);
+      if (!quiet) {
+        toast(`Продолжаю с ${Math.floor(resume / 60)}:${String(Math.floor(resume % 60)).padStart(2, '0')}`, 'info', 2200);
+      }
     } catch {
       // некоторые потоки не поддерживают перемотку
     }
@@ -175,7 +341,7 @@ export class Player extends EventTarget {
 
   _positions() {
     try {
-      const map = JSON.parse(localStorage.getItem('volna.positions') || '{}');
+      const map = JSON.parse(localStorage.getItem('nothing.positions') || '{}');
       return map && typeof map === 'object' ? map : {};
     } catch {
       return {};
@@ -193,7 +359,7 @@ export class Player extends EventTarget {
           .slice(0, keys.length - 300)
           .forEach((key) => delete map[key]);
       }
-      localStorage.setItem('volna.positions', JSON.stringify(map));
+      localStorage.setItem('nothing.positions', JSON.stringify(map));
     } catch {
       // localStorage может быть недоступен
     }
@@ -219,7 +385,7 @@ export class Player extends EventTarget {
     try {
       const map = this._positions();
       delete map[track.id];
-      localStorage.setItem('volna.positions', JSON.stringify(map));
+      localStorage.setItem('nothing.positions', JSON.stringify(map));
     } catch {
       // ignore
     }
@@ -257,7 +423,7 @@ export class Player extends EventTarget {
   setAutoplayRadio(enabled, persist = true) {
     this.autoplayRadio = Boolean(enabled);
     if (persist) {
-      localStorage.setItem('volna.autoplayRadio', String(this.autoplayRadio));
+      localStorage.setItem('nothing.autoplayRadio', String(this.autoplayRadio));
       this._syncSetting('autoplayRadio', this.autoplayRadio);
     }
     this.dispatchEvent(new CustomEvent('mode'));
@@ -295,11 +461,11 @@ export class Player extends EventTarget {
   _persistQueue() {
     try {
       if (!this.queue.length) {
-        localStorage.removeItem('volna.queue');
+        localStorage.removeItem('nothing.queue');
         return;
       }
       localStorage.setItem(
-        'volna.queue',
+        'nothing.queue',
         JSON.stringify({
           at: Date.now(),
           index: this.index,
@@ -317,7 +483,7 @@ export class Player extends EventTarget {
     this._restored = true;
     if (this.current) return false;
     try {
-      const saved = JSON.parse(localStorage.getItem('volna.queue') || 'null');
+      const saved = JSON.parse(localStorage.getItem('nothing.queue') || 'null');
       if (!saved || !Array.isArray(saved.tracks) || !saved.tracks.length) return false;
       if (Date.now() - (Number(saved.at) || 0) > 7 * 24 * 3600 * 1000) return false;
       const tracks = saved.tracks.filter((track) => track && track.id && api.streamUrl(track));
@@ -369,6 +535,7 @@ export class Player extends EventTarget {
     };
     this.playStarts = [entry, ...this.playStarts].slice(0, 100);
     state.library.history = [entry, ...(state.library.history || [])].slice(0, 100);
+    listenStats.recordPlay(track);
   }
 
   // applyLibrary() replaces history with server data; keep local starts that
@@ -445,7 +612,7 @@ export class Player extends EventTarget {
     }
   }
 
-  async load(autoplay = true) {
+  async load(autoplay = true, startAt = null) {
     const track = this.current;
     if (!track) return;
     if (this.loopA != null || this.loopB != null) {
@@ -458,7 +625,17 @@ export class Player extends EventTarget {
     this.reported = false;
     this._historyKey = '';
     this.duration = Number(track.duration) || 0;
-    this._pendingResume = this._resumePosition(track);
+    this._pendingResume = startAt != null ? Math.max(0, Number(startAt) || 0) : this._resumePosition(track);
+    this._quietResume = startAt != null;
+    this._lastTick = 0;
+    // Ручной переход отменяет активный кроссфейд и возвращает громкость.
+    this._crossfadeToken += 1;
+    this._stopShadow();
+    if (this._crossfadeVolume != null) {
+      this.audio.volume = clamp(Number(this._crossfadeVolume) || 0.8, 0, 1);
+      this._crossfadeVolume = null;
+    }
+    this._crossfading = false;
     const stream = api.streamUrl(track);
     if (!stream) {
       this.loading = false;
@@ -831,7 +1008,7 @@ export class Player extends EventTarget {
 
   cycleRepeat() {
     this.repeat = this.repeat === 'off' ? 'all' : this.repeat === 'all' ? 'one' : 'off';
-    localStorage.setItem('volna.repeat', this.repeat);
+    localStorage.setItem('nothing.repeat', this.repeat);
     this.dispatchEvent(new CustomEvent('mode'));
   }
 
@@ -859,7 +1036,7 @@ export class Player extends EventTarget {
     this.muted = false;
     if (volume > 0) this.lastVolume = volume;
     else this.muted = true;
-    if (persist) localStorage.setItem('volna.volume', String(volume));
+    if (persist) localStorage.setItem('nothing.volume', String(volume));
     this.dispatchEvent(new CustomEvent('volume'));
   }
 
@@ -889,9 +1066,9 @@ export class Player extends EventTarget {
     this.preservePitch = preset.preserve;
     this.applyRate();
     if (persist) {
-      localStorage.setItem('volna.preset', this.preset);
-      localStorage.setItem('volna.rate', String(this.rate));
-      localStorage.setItem('volna.pitch', String(this.preservePitch));
+      localStorage.setItem('nothing.preset', this.preset);
+      localStorage.setItem('nothing.rate', String(this.rate));
+      localStorage.setItem('nothing.pitch', String(this.preservePitch));
     }
     this.dispatchEvent(new CustomEvent('rate'));
   }
@@ -905,9 +1082,9 @@ export class Player extends EventTarget {
     this.preservePitch = preserve;
     this.preset = 'custom';
     this.applyRate();
-    localStorage.setItem('volna.rate', String(this.rate));
-    localStorage.setItem('volna.pitch', String(this.preservePitch));
-    localStorage.setItem('volna.preset', 'custom');
+    localStorage.setItem('nothing.rate', String(this.rate));
+    localStorage.setItem('nothing.pitch', String(this.preservePitch));
+    localStorage.setItem('nothing.preset', 'custom');
     this.dispatchEvent(new CustomEvent('rate'));
   }
 
@@ -936,7 +1113,7 @@ export class Player extends EventTarget {
       : { low: preset.low, mid: preset.mid, high: preset.high };
     this.eqGains = { ...base, [band]: clamp(value, -12, 12) };
     this.eqPreset = 'custom';
-    localStorage.setItem('volna.eqGains', JSON.stringify(this.eqGains));
+    localStorage.setItem('nothing.eqGains', JSON.stringify(this.eqGains));
     this.ensureGraph();
     this._applyEq();
     this._syncSetting('eqPreset', 'custom');
@@ -945,7 +1122,7 @@ export class Player extends EventTarget {
 
   resetEqGains() {
     this.eqGains = null;
-    localStorage.removeItem('volna.eqGains');
+    localStorage.removeItem('nothing.eqGains');
     this.setEqPreset('flat');
   }
 
@@ -961,7 +1138,7 @@ export class Player extends EventTarget {
     this.reverbAmount = clamp(value, 0, 0.6);
     this._applyReverb();
     if (persist) {
-      localStorage.setItem('volna.reverbAmount', String(this.reverbAmount));
+      localStorage.setItem('nothing.reverbAmount', String(this.reverbAmount));
       this._syncSetting('reverbAmount', this.reverbAmount);
     }
     this.dispatchEvent(new CustomEvent('mode'));
@@ -969,7 +1146,7 @@ export class Player extends EventTarget {
 
   setMono(enabled, persist = true) {
     this.mono = Boolean(enabled);
-    localStorage.setItem('volna.mono', String(this.mono));
+    localStorage.setItem('nothing.mono', String(this.mono));
     if (this.monoNode) this.monoNode.channelCount = this.mono ? 1 : 2;
     if (persist) this._syncSetting('mono', this.mono);
     this.dispatchEvent(new CustomEvent('mode'));
@@ -997,13 +1174,24 @@ export class Player extends EventTarget {
     if ('autoplayRadio' in settings && Boolean(settings.autoplayRadio) !== this.autoplayRadio) {
       this.setAutoplayRadio(Boolean(settings.autoplayRadio), false);
     }
+    if ('crossfade' in settings) {
+      const next = clamp(Number(settings.crossfade) || 0, 0, 12);
+      if (next !== this.crossfade) {
+        this.crossfade = next;
+        this._syncSetting('crossfade', next);
+      }
+    }
+    if ('visualizer' in settings) {
+      const on = settings.visualizer !== false;
+      if (on !== this.visualizer) this.setVisualizer(on);
+    }
     this.dispatchEvent(new CustomEvent('mode'));
   }
 
   _syncSetting(key, value) {
     try {
       if (state && state.settings) state.settings[key] = value;
-      localStorage.setItem(`volna.${key}`, String(value));
+      localStorage.setItem(`nothing.${key}`, String(value));
       if (state.user) api.updateSettings({ [key]: value }).catch(() => {});
     } catch {
       // настройки необязательны — воспроизведение важнее
@@ -1011,7 +1199,7 @@ export class Player extends EventTarget {
   }
 
   _needsGraph() {
-    return Boolean(this.bassBoost || this.reverb || this.mono || (this.eqPreset && this.eqPreset !== 'flat'));
+    return Boolean(this.bassBoost || this.reverb || this.mono || this.visualizer || (this.eqPreset && this.eqPreset !== 'flat'));
   }
 
   _canBuildGraph() {
@@ -1078,10 +1266,15 @@ export class Player extends EventTarget {
       this.monoNode.channelCount = this.mono ? 1 : 2;
       this.dryGain = this.audioCtx.createGain();
       this.wetGain = this.audioCtx.createGain();
+      this.analyser = this.audioCtx.createAnalyser();
+      this.analyser.fftSize = 512;
+      this.analyser.smoothingTimeConstant = 0.74;
+      this.analyserData = new Uint8Array(this.analyser.frequencyBinCount);
       this.sourceNode.connect(this.bassNode);
       this.bassNode.connect(this.midNode);
       this.midNode.connect(this.highNode);
-      this.highNode.connect(this.monoNode);
+      this.highNode.connect(this.analyser);
+      this.analyser.connect(this.monoNode);
       this.monoNode.connect(this.dryGain);
       this.dryGain.connect(this.audioCtx.destination);
 
@@ -1179,7 +1372,7 @@ export class Player extends EventTarget {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artist,
-        album: track.album || 'Volna',
+        album: track.album || 'Nothing',
         artwork: track.cover ? [{ src: api.cover(track, 512), sizes: '512x512', type: 'image/jpeg' }] : []
       });
     } catch {

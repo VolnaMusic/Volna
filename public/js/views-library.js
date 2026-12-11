@@ -73,11 +73,11 @@ function normalizeImportedTrack(raw) {
 function exportPlaylists(list) {
   const playlists = Array.isArray(list) ? list : state.library.playlists || [];
   const payload = {
-    app: 'Volna',
+    app: 'Nothing',
     type: 'playlists',
     version: PLAYLISTS_EXPORT_VERSION,
-    label: 'Плейлисты Volna',
-    description: 'Плейлисты и треки библиотеки Volna',
+    label: 'Плейлисты Nothing',
+    description: 'Плейлисты и треки библиотеки Nothing',
     exportedAt: new Date().toISOString(),
     count: playlists.length,
     playlists: playlists.map((playlist) => ({
@@ -96,7 +96,7 @@ function exportPlaylists(list) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `volna-playlists-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `nothing-playlists-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -128,7 +128,7 @@ function exportPlaylistsCsv(list) {
   downloadText(
     `\uFEFF${rows.map((row) => row.map(quote).join(',')).join('\r\n')}`,
     'text/csv;charset=utf-8',
-    `volna-playlists-${new Date().toISOString().slice(0, 10)}.csv`
+    `nothing-playlists-${new Date().toISOString().slice(0, 10)}.csv`
   );
   toast(`Экспортировано в CSV: ${rows.length - 1} треков`, 'success');
 }
@@ -147,7 +147,7 @@ function downloadText(content, type, filename) {
 
 function exportPlaylistsM3u(list) {
   const playlists = Array.isArray(list) ? list : state.library.playlists || [];
-  const lines = ['#EXTM3U', '#PLAYLIST:Volna'];
+  const lines = ['#EXTM3U', '#PLAYLIST:Nothing'];
   for (const playlist of playlists) {
     lines.push(`#PLAYLIST:${cleanImportText(playlist.name, 80) || 'Без названия'}`);
     for (const raw of playlist.tracks || []) {
@@ -158,7 +158,7 @@ function exportPlaylistsM3u(list) {
       lines.push(/^https?:\/\//i.test(audio) ? audio : `# ${track.title}`);
     }
   }
-  downloadText(lines.join('\r\n'), 'audio/x-mpegurl;charset=utf-8', `volna-playlists-${new Date().toISOString().slice(0, 10)}.m3u8`);
+  downloadText(lines.join('\r\n'), 'audio/x-mpegurl;charset=utf-8', `nothing-playlists-${new Date().toISOString().slice(0, 10)}.m3u8`);
   toast(`Экспортировано плейлистов в M3U8: ${playlists.length}`, 'success');
 }
 
@@ -343,7 +343,7 @@ async function importPlaylists(file, onDone) {
   }
   const version = Number(data.version || 1);
   if (!Number.isFinite(version) || version > PLAYLISTS_EXPORT_VERSION) {
-    toast('Файл создан в более новой версии Volna', 'error');
+    toast('Файл создан в более новой версии Nothing', 'error');
     return;
   }
 
@@ -1134,14 +1134,14 @@ export async function renderPlaylist(root, params = {}) {
       holder.querySelectorAll('.track[data-row]').forEach((row) => {
         row.addEventListener('dragover', (event) => {
           const types = event.dataTransfer ? [...event.dataTransfer.types] : [];
-          if (!types.includes('application/x-volna-track')) return;
+          if (!types.includes('application/x-nothing-track')) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = 'move';
           row.classList.add('drag-over');
         });
         row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
         row.addEventListener('drop', async (event) => {
-          const raw = event.dataTransfer && event.dataTransfer.getData('application/x-volna-track');
+          const raw = event.dataTransfer && event.dataTransfer.getData('application/x-nothing-track');
           if (!raw) return;
           event.preventDefault();
           event.stopPropagation();

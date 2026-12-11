@@ -75,6 +75,12 @@ const ICONS = {
   smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/>',
   arrowUp: '<path d="M12 20V5"/><path d="m6 11 6-6 6 6"/>',
   arrowDown: '<path d="M12 4v15"/><path d="m6 13 6 6 6-6"/>',
+  pip: '<rect x="3" y="4.5" width="18" height="15" rx="2.4"/><rect x="12.2" y="11.6" width="6.2" height="5.4" rx="1.3"/>',
+  crossfade: '<path d="M3 7.5h3.4l5.2 9h3.6"/><path d="M3 16.5h3.4l5.2-9h3.6"/><path d="m17.4 4.5 2.8 3-2.8 3"/><path d="m17.4 13.5 2.8 3-2.8 3"/>',
+  cursor: '<path d="M5 3.2 19 10.6l-6.2 1.6L10.4 19 5 3.2Z"/>',
+  quote: '<path d="M9.4 7.2H6.6A2.4 2.4 0 0 0 4.2 9.6v2.2a2.4 2.4 0 0 0 2.4 2.4h1.6v1.4a2.4 2.4 0 0 1-2.4 2.4"/><path d="M19.4 7.2h-2.8a2.4 2.4 0 0 0-2.4 2.4v2.2a2.4 2.4 0 0 0 2.4 2.4h1.6v1.4a2.4 2.4 0 0 1-2.4 2.4"/>',
+  dots: '<circle cx="5" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
   comment: '<path d="M20.5 11.6a8.5 8.5 0 0 1-12.2 7.7L3 20.5l1.3-4.8A8.5 8.5 0 1 1 20.5 11.6Z"/>',
   import: '<path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
 };

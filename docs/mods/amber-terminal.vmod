@@ -1,0 +1,28 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "amber-terminal",
+  "name": "Amber Terminal",
+  "description": "Тёплая янтарная тема в духе старых мониторов: сканлайны, янтарные акценты и глубокий чёрный.",
+  "theme": {
+    "vars": {
+      "--accent": "#ffb000",
+      "--accent-2": "#ffd166",
+      "--accent-rgb": "255,176,0",
+      "--accent-ink": "#1a0f00",
+      "--bg": "#060402",
+      "--bg-2": "#060402",
+      "--text": "#ffe8bd",
+      "--muted": "#c9a063",
+      "--dim": "#8a6a3a",
+      "--line": "rgba(255,176,0,.16)",
+      "--line-strong": "rgba(255,176,0,.32)",
+      "--font": "\"Cascadia Mono\", \"Consolas\", ui-monospace, monospace",
+      "--display": "\"Cascadia Mono\", \"Consolas\", ui-monospace, monospace",
+      "--nothing-red": "#ffb000"
+    }
+  },
+  "css": "body.mod-theme-amber-terminal { background: #060402 !important; }\nbody.mod-theme-amber-terminal .backdrop__image { background: radial-gradient(900px 600px at 50% -10%, rgba(255,176,0,.15), transparent 60%), #060402 !important; }\nbody.mod-theme-amber-terminal .backdrop::before { background-image: radial-gradient(circle, rgba(255,176,0,.16) 1px, transparent 1.4px) !important; background-size: 18px 18px !important; }\nbody.mod-theme-amber-terminal .backdrop::after { background: radial-gradient(circle, rgba(255,140,0,.24), transparent 62%) !important; }\nbody.mod-theme-amber-terminal::after { content: \"\"; position: fixed; inset: 0; z-index: 200; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); opacity: .5; }\nbody.mod-theme-amber-terminal .titlebar, body.mod-theme-amber-terminal .sidebar, body.mod-theme-amber-terminal .player { background: rgba(10,6,2,.92) !important; }\nbody.mod-theme-amber-terminal .sidebar__brand, body.mod-theme-amber-terminal .page-title, body.mod-theme-amber-terminal .section-title { color: #ffb000 !important; text-shadow: 0 0 14px rgba(255,176,0,.5); }\nbody.mod-theme-amber-terminal .nav-item.is-active { background: rgba(255,176,0,.15) !important; color: #ffcf70 !important; }\nbody.mod-theme-amber-terminal .nav-item.is-active::before { background: #ffb000 !important; }\nbody.mod-theme-amber-terminal .btn--accent, body.mod-theme-amber-terminal .upload-btn { background: #ffb000 !important; color: #1a0f00 !important; box-shadow: 0 0 22px rgba(255,176,0,.2) !important; }\nbody.mod-theme-amber-terminal .player__progressFill { background: repeating-linear-gradient(90deg,#ffb000 0 4px,transparent 4px 8px) !important; }\nbody.mod-theme-amber-terminal .stat-dot.is-on { background: #ffb000 !important; }\nbody.mod-theme-amber-terminal .stat-hero__card--accent { background: linear-gradient(140deg,#ffb000,#6b3d00) !important; }"
+}

@@ -49,20 +49,25 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function hex(h) {
-  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-}
+// 7x7 dot-matrix "N" — the Nothing-style mark.
+const GLYPH = [
+  '1000001',
+  '1100001',
+  '1010001',
+  '1001001',
+  '1000101',
+  '1000011',
+  '1000001'
+];
+
+const INK = [242, 242, 242];
+const RED = [215, 25, 33];
+const BG = [0, 0, 0];
 
 function render(size) {
   const S = size;
   const px = Buffer.alloc(S * S * 4);
-  const radius = S * 0.235;
-  const accent = hex('#ff2d55');
-  const accent2 = hex('#ff7a9c');
-  const violet = hex('#8b5cf6');
-  const deep = hex('#1a0b12');
-  const dark = hex('#08080b');
-
+  const radius = S * 0.225;
   const inRounded = (x, y) => {
     const r = radius;
     if (x < r && y < r) return (x - r) ** 2 + (y - r) ** 2 <= r * r;
@@ -72,50 +77,58 @@ function render(size) {
     return true;
   };
 
-  const waveY = (x) =>
-    S * 0.5 +
-    Math.sin((x / S) * Math.PI * 2.1 + 0.7) * S * 0.115 +
-    Math.sin((x / S) * Math.PI * 5.3 + 0.2) * S * 0.028;
+  // Grid geometry: 7x7 dots centred, generous padding.
+  const grid = GLYPH.length;
+  const pad = S * 0.235;
+  const span = S - pad * 2;
+  const step = span / (grid - 1);
+  const dotR = step * 0.27;
 
-  const lines = [
-    { offset: 0, width: S * 0.045, color: accent, glow: S * 0.11 },
-    { offset: -S * 0.085, width: S * 0.022, color: accent2, glow: S * 0.06 },
-    { offset: S * 0.088, width: S * 0.02, color: violet, glow: S * 0.06 }
-  ];
+  // Accent dot: bottom-right corner of the mark, outside the letter column.
+  const redCx = S * 0.5 + span * 0.5 + step * 0.62;
+  const redCy = S * 0.5 + span * 0.5 + step * 0.62;
+  const redR = dotR * 1.05;
+
+  const dots = [];
+  for (let row = 0; row < grid; row += 1) {
+    for (let col = 0; col < grid; col += 1) {
+      if (GLYPH[row][col] !== '1') continue;
+      dots.push({
+        cx: pad + col * step,
+        cy: pad + row * step,
+        r: dotR
+      });
+    }
+  }
 
   for (let y = 0; y < S; y += 1) {
     for (let x = 0; x < S; x += 1) {
       const i = (y * S + x) * 4;
       const mask = inRounded(x, y) ? 1 : 0;
-      const t = y / S;
-      // вертикальный градиент корпуса
-      let r = dark[0] + (deep[0] - dark[0]) * (1 - t) * 0.55;
-      let g = dark[1] + (deep[1] - dark[1]) * (1 - t) * 0.55;
-      let b = dark[2] + (deep[2] - dark[2]) * (1 - t) * 0.55;
-      // лёгкое свечение сверху
-      const top = Math.max(0, 1 - t * 2.2) * 0.5;
-      r += 40 * top;
-      g += 8 * top;
-      b += 20 * top;
+      let r = BG[0];
+      let g = BG[1];
+      let b = BG[2];
 
-      // волны
-      for (const line of lines) {
-        const d = Math.abs(y - waveY(x) - line.offset);
-        const core = Math.max(0, 1 - d / line.width);
-        const glow = Math.max(0, 1 - d / line.glow);
-        const a = Math.min(1, core * 0.95 + glow * 0.28);
-        if (a > 0) {
-          r = r * (1 - a) + line.color[0] * a;
-          g = g * (1 - a) + line.color[1] * a;
-          b = b * (1 - a) + line.color[2] * a;
-        }
-      }
+      // Faint dot-grid texture in the plate (Nothing OS background motif).
+      const gx = ((x + step * 0.5) % step) - step * 0.5;
+      const gy = ((y + step * 0.5) % step) - step * 0.5;
+      const gridDist = Math.hypot(gx, gy);
+      const gridAlpha = Math.max(0, 1 - gridDist / (step * 0.075)) * 0.09;
+      r += 255 * gridAlpha;
+      g += 255 * gridAlpha;
+      b += 255 * gridAlpha;
 
-      // блик в левом верхнем углу
-      const shine = Math.max(0, 1 - Math.hypot(x - S * 0.28, y - S * 0.2) / (S * 0.45)) ** 3;
-      r += shine * 26;
-      g += shine * 10;
-      b += shine * 18;
+      const paint = (cx, cy, rr, color, alphaScale = 1) => {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        const a = Math.max(0, Math.min(1, (rr - d) / 1.4)) * alphaScale;
+        if (a <= 0) return;
+        r = r * (1 - a) + color[0] * a;
+        g = g * (1 - a) + color[1] * a;
+        b = b * (1 - a) + color[2] * a;
+      };
+
+      for (const dot of dots) paint(dot.cx, dot.cy, dot.r, INK);
+      paint(redCx, redCy, redR, RED);
 
       px[i] = Math.min(255, Math.round(r));
       px[i + 1] = Math.min(255, Math.round(g));
@@ -149,10 +162,33 @@ function makeIco(pngs) {
   return Buffer.concat([header, ...entries, ...pngs.map((p) => p.data)]);
 }
 
+function svg() {
+  const S = 512;
+  const grid = GLYPH.length;
+  const pad = S * 0.235;
+  const span = S - pad * 2;
+  const step = span / (grid - 1);
+  const dotR = step * 0.27;
+  const circles = [];
+  for (let row = 0; row < grid; row += 1) {
+    for (let col = 0; col < grid; col += 1) {
+      if (GLYPH[row][col] !== '1') continue;
+      circles.push(`<circle cx="${(pad + col * step).toFixed(1)}" cy="${(pad + row * step).toFixed(1)}" r="${dotR.toFixed(1)}"/>`);
+    }
+  }
+  const redCx = S * 0.5 + span * 0.5 + step * 0.62;
+  const redCy = S * 0.5 + span * 0.5 + step * 0.62;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" role="img" aria-label="Nothing">
+  <rect width="${S}" height="${S}" rx="${(S * 0.225).toFixed(1)}" fill="#000"/>
+  <g fill="#f2f2f2">${circles.join('')}</g>
+  <circle cx="${redCx.toFixed(1)}" cy="${redCy.toFixed(1)}" r="${(dotR * 1.05).toFixed(1)}" fill="#d71921"/>
+</svg>
+`;
+}
+
 const outDir = path.join(__dirname, '..', 'build');
 fs.mkdirSync(outDir, { recursive: true });
-const big = render(512);
-fs.writeFileSync(path.join(outDir, 'icon.png'), big);
+fs.writeFileSync(path.join(outDir, 'icon.png'), render(512));
 const ico = makeIco([
   { size: 256, data: render(256) },
   { size: 128, data: render(128) },
@@ -160,4 +196,10 @@ const ico = makeIco([
   { size: 32, data: render(32) }
 ]);
 fs.writeFileSync(path.join(outDir, 'icon.ico'), ico);
+
+const publicDir = path.join(__dirname, '..', 'public');
+fs.writeFileSync(path.join(publicDir, 'favicon.svg'), svg());
+const imgDir = path.join(publicDir, 'img');
+fs.mkdirSync(imgDir, { recursive: true });
+fs.writeFileSync(path.join(imgDir, 'nothing-mark.svg'), svg());
 console.log('Иконки готовы:', path.join(outDir, 'icon.ico'));

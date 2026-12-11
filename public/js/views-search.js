@@ -21,7 +21,7 @@ const GENRES = [
 let sources = loadSources();
 let controller = null;
 
-const HISTORY_KEY = 'volna.searchHistory';
+const HISTORY_KEY = 'nothing.searchHistory';
 const HISTORY_LIMIT = 8;
 
 function loadHistory() {
@@ -66,7 +66,7 @@ function removeHistory(value) {
 
 function loadSources() {
   try {
-    const stored = JSON.parse(localStorage.getItem('volna.sources') || 'null');
+    const stored = JSON.parse(localStorage.getItem('nothing.sources') || 'null');
     if (Array.isArray(stored) && stored.length) return stored;
   } catch {
     // ignore
@@ -75,7 +75,7 @@ function loadSources() {
 }
 
 function saveSources() {
-  localStorage.setItem('volna.sources', JSON.stringify(sources));
+  localStorage.setItem('nothing.sources', JSON.stringify(sources));
 }
 
 export async function renderSearch(root, params) {

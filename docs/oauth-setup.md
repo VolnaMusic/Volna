@@ -1,14 +1,14 @@
 # Подключение музыкальных сервисов
 
-Пользователь Volna не вводит `client_id` и `secret_key`. Нажимает «Войти в аккаунт» → открывается официальная страница сервиса → Volna получает токен и сохраняет его локально.
+Пользователь Nothing не вводит `client_id` и `secret_key`. Нажимает «Войти в аккаунт» → открывается официальная страница сервиса → Nothing получает токен и сохраняет его локально.
 
 Для этого приложение один раз регистрируется у каждого провайдера. Данные регистрации лежат **только в `config.json`** (блок `oauth`) и не показываются в интерфейсе.
 
 Deezer, Apple Music, Bandcamp, SoundCloud и поиск Яндекс Музыки работают **без регистрации и входа** — для них не нужны ключи и этот документ не требуется. Bandcamp и SoundCloud отдают полные треки, остальные — 30-секундные фрагменты.
 
-Если Яндекс отвечает `HTTP 403` с капчой, Volna сначала обходит TLS-блокировку через системный `curl`; если сеть блокирует сервис целиком, включите прокси для Яндекса в «Настройки → Прокси» (адрес можно задать отдельно или использовать общий с Bandcamp). Вход в аккаунт нужен только для полных треков.
+Если Яндекс отвечает `HTTP 403` с капчой, Nothing сначала обходит TLS-блокировку через системный `curl`; если сеть блокирует сервис целиком, включите прокси для Яндекса в «Настройки → Прокси» (адрес можно задать отдельно или использовать общий с Bandcamp). Вход в аккаунт нужен только для полных треков.
 
-## Вход в Volna через GitHub
+## Вход в Nothing через GitHub
 
 Это не вход в музыкальный сервис, а альтернатива локальному паролю и Google OAuth. Создайте OAuth App в [GitHub Developer Settings](https://github.com/settings/developers) и добавьте callback URI:
 
@@ -26,7 +26,7 @@ Scopes: `read:user`, `user:email`. Client ID и Client Secret положите �
 }
 ```
 
-Переменные окружения: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`. Не путайте их с `GITHUB_OWNER` и `GITHUB_REPO` — те нужны только для обновлений из GitHub Releases. Если порт Volna отличается от `45871`, измените его и в callback URI, и в `redirectUri`.
+Переменные окружения: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`. Не путайте их с `GITHUB_OWNER` и `GITHUB_REPO` — те нужны только для обновлений из GitHub Releases. Если порт Nothing отличается от `45871`, измените его и в callback URI, и в `redirectUri`.
 
 ## YouTube Music
 
@@ -36,7 +36,7 @@ Scopes: `read:user`, `user:email`. Client ID и Client Secret положите �
 http://127.0.0.1:45871/api/auth/google/callback
 ```
 
-Volna запросит доступ с scopes `youtube.readonly`, `openid`, `email`, `profile`.
+Nothing запросит доступ с scopes `youtube.readonly`, `openid`, `email`, `profile`.
 
 ## Spotify
 
@@ -68,11 +68,11 @@ Client ID и Client Secret уже заполнены в `config.json`. Если 
    ```
 3. Заполните `oauth.yandex.clientId` и `oauth.yandex.clientSecret`.
 
-Поиск и 30-секундные превью работают и без этих ключей. Если API возвращает `HTTP 403`, включите прокси в «Настройки → Прокси»; при желании задайте `network.yandexProxyUrl` в `config.json`. Если поле пустое, Volna использует `network.bandcampProxyUrl`.
+Поиск и 30-секундные превью работают и без этих ключей. Если API возвращает `HTTP 403`, включите прокси в «Настройки → Прокси»; при желании задайте `network.yandexProxyUrl` в `config.json`. Если поле пустое, Nothing использует `network.bandcampProxyUrl`.
 
 ## VK Музыка
 
-VK требует, чтобы Redirect URI начинался с `https://`. Volna поднимает локальный HTTPS-прокси на порту `45872` и пробрасывает callback на основной сервер (`45871`).
+VK требует, чтобы Redirect URI начинался с `https://`. Nothing поднимает локальный HTTPS-прокси на порту `45872` и пробрасывает callback на основной сервер (`45871`).
 
 1. Создайте приложение типа «Веб-сайт» в [VK Developers](https://vk.com/dev).
 2. В поле Redirect URI укажите **точно**:
@@ -108,14 +108,14 @@ VK_CLIENT_ID
 VK_CLIENT_SECRET
 GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
-VOLNA_HOST
-VOLNA_UPDATE_URL
+NOTHING_HOST
+NOTHING_UPDATE_URL
 GITHUB_OWNER
 GITHUB_REPO
-VOLNA_AUTO_UPDATE
+NOTHING_AUTO_UPDATE
 ```
 
-Для перенаправления на другой адрес — `DEEZER_REDIRECT_URI`, `SPOTIFY_REDIRECT_URI`, `YANDEX_REDIRECT_URI`, `VK_REDIRECT_URI`. Redirect URI Deezer: `http://127.0.0.1:45871/api/integrations/deezer/callback`. Для VK можно также выключить локальный HTTPS-прокси через `VK` → `config.httpsProxy = false`, если callback уже терминируется на внешнем HTTPS-домене.
+Для перенаправления на другой адрес — `DEEZER_REDIRECT_URI`, `SPOTIFY_REDIRECT_URI`, `YANDEX_REDIRECT_URI`, `VK_REDIRECT_URI`. Redirect URI Deezer: `http://127.0.0.1:45871/api/integrations/deezer/callback`. Для VK можно также выключить локальный HTTPS-прокси через `VK` → `config.httpsProxy = false`, если callback уже терминируется на внешнем HTTPS-домене. Старые имена переменных `NOTHING_HOST`, `NOTHING_UPDATE_URL` и `NOTHING_AUTO_UPDATE` поддерживаются как алиасы.
 
 ### Deezer (опционально)
 
@@ -123,10 +123,10 @@ VOLNA_AUTO_UPDATE
 
 ## Общий сервер, сообщения и автообновление
 
-Сообщения и «Площадка» хранятся в `data/social.json` конкретного экземпляра Volna. По умолчанию сервер доступен только с этого компьютера (`127.0.0.1`). Для доступа с других машин локальной сети задайте `VOLNA_HOST=0.0.0.0` (или `"host": "0.0.0.0"` в `config.json`) — тогда пользователи открывают `http://<IP-хоста>:45871` и видят одну и ту же ленту и список собеседников. Используйте только доверенную сеть: авторизация идёт по обычному HTTP.
+Сообщения и «Площадка» хранятся в `data/social.json` конкретного экземпляра Nothing. По умолчанию сервер доступен только с этого компьютера (`127.0.0.1`). Для доступа с других машин локальной сети задайте `NOTHING_HOST=0.0.0.0` (или `"host": "0.0.0.0"` в `config.json`) — тогда пользователи открывают `http://<IP-хоста>:45871` и видят одну и ту же ленту и список собеседников. Используйте только доверенную сеть: авторизация идёт по обычному HTTP.
 
-Установленная версия обновляется из GitHub Releases (`VolnaMusic/Volna`). Настройки находятся в «Настройки → Обновления»; в `config.json` используется блок `updates`, а переменные `VOLNA_UPDATE_URL`, `GITHUB_OWNER`, `GITHUB_REPO` и `VOLNA_AUTO_UPDATE=false` позволяют переопределить источник или выключить автопроверку. Portable-сборка обновляется только вручную со страницы https://github.com/VolnaMusic/Volna/releases/.
+Установленная версия обновляется из GitHub Releases (`nothingii/Nothing`). Настройки находятся в «Настройки → Обновления»; в `config.json` используется блок `updates`, а переменные `NOTHING_UPDATE_URL`, `GITHUB_OWNER`, `GITHUB_REPO` и `NOTHING_AUTO_UPDATE=false` позволяют переопределить источник или выключить автопроверку. Portable-сборка обновляется только вручную со страницы https://github.com/nothingii/Nothing/releases/.
 
 ## Проверка
 
-После заполнения конфигурации перезапустите Volna и откройте «Настройки → Интеграции». Кнопка «Войти в аккаунт» у Spotify, Яндекс Музыки, VK и YouTube Music выполнит полный OAuth-вход. Статус «Аккаунт подключён» и имя аккаунта появятся в строке сервиса.
+После заполнения конфигурации перезапустите Nothing и откройте «Настройки → Интеграции». Кнопка «Войти в аккаунт» у Spotify, Яндекс Музыки, VK и YouTube Music выполнит полный OAuth-вход. Статус «Аккаунт подключён» и имя аккаунта появятся в строке сервиса.

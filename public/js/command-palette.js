@@ -193,7 +193,7 @@ function commandItems() {
       key: 'nav:chat',
       group: 'Команды',
       title: 'Сообщения',
-      subtitle: 'Личные чаты Volna',
+      subtitle: 'Личные чаты Nothing',
       icon: 'chat',
       keywords: 'chat сообщения чат',
       run: () => go('#/chat')
@@ -337,7 +337,7 @@ function commandItems() {
       key: 'action:shortcuts',
       group: 'Команды',
       title: 'Горячие клавиши',
-      subtitle: 'Все сочетания Volna',
+      subtitle: 'Все сочетания Nothing',
       icon: 'key',
       shortcut: '?',
       keywords: 'help shortcuts помощь клавиши',
@@ -441,7 +441,7 @@ function searchActionItems(q) {
       key: `search:${q}`,
       group: 'Команды',
       title: `Найти «${q}» во всех сервисах`,
-      subtitle: 'Открыть полный поиск Volna',
+      subtitle: 'Открыть полный поиск Nothing',
       icon: 'search',
       run: () => go(`#/search?q=${encodeURIComponent(q)}`)
     }
@@ -631,7 +631,7 @@ export function initCommandPalette() {
     <div class="palette__body" id="paletteResults" role="listbox" aria-label="Результаты"></div>
     <div class="palette__foot">
       <span><kbd>↑</kbd><kbd>↓</kbd> выбрать <kbd>Enter</kbd> открыть</span>
-      <span class="palette__brand">${icon('sparkles')} Volna Command</span>
+      <span class="palette__brand">${icon('sparkles')} Nothing Command</span>
     </div>
   </div>`;
   document.body.append(host);

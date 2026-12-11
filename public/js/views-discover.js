@@ -203,7 +203,7 @@ export function renderTop(root) {
   save.addEventListener('click', async () => {
     save.disabled = true;
     try {
-      const result = await api.createPlaylist('Мой топ', 'Собрано Volna по вашим прослушиваниям');
+      const result = await api.createPlaylist('Мой топ', 'Собрано Nothing по вашим прослушиваниям');
       const id = result && result.playlist && result.playlist.id;
       if (!id) throw new Error('Сервер не вернул плейлист');
       for (const track of topTracks) {

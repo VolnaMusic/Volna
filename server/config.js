@@ -11,9 +11,18 @@ function readJson(file) {
   }
 }
 
+function envAny(...names) {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value !== undefined && value !== '') return value;
+  }
+  return undefined;
+}
+
 function loadConfig() {
   const candidates = [];
-  if (process.env.VOLNA_CONFIG) candidates.push(process.env.VOLNA_CONFIG);
+  const configEnv = envAny('NOTHING_CONFIG', 'VOLNA_CONFIG');
+  if (configEnv) candidates.push(configEnv);
   candidates.push(path.join(__dirname, '..', 'config.json'));
   if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'config.json'));
 
@@ -28,7 +37,7 @@ function loadConfig() {
 
   const base = {
     port: Number(process.env.PORT) || 45871,
-    host: process.env.VOLNA_HOST || '127.0.0.1',
+    host: envAny('NOTHING_HOST', 'VOLNA_HOST') || '127.0.0.1',
     google: { clientId: '', clientSecret: '', redirectUri: '' },
     github: { clientId: '', clientSecret: '', redirectUri: '' },
     yandex: { clientId: '', clientSecret: '', redirectUri: '' },
@@ -74,16 +83,21 @@ function loadConfig() {
   if (process.env.YANDEX_ID_CLIENT_ID) cfg.yandex.clientId = process.env.YANDEX_ID_CLIENT_ID;
   if (process.env.YANDEX_ID_CLIENT_SECRET) cfg.yandex.clientSecret = process.env.YANDEX_ID_CLIENT_SECRET;
   if (process.env.YANDEX_ID_REDIRECT_URI) cfg.yandex.redirectUri = process.env.YANDEX_ID_REDIRECT_URI;
-  if (process.env.VOLNA_HOST) cfg.host = process.env.VOLNA_HOST;
-  if (process.env.VOLNA_NETWORK_HOST) cfg.network.host = process.env.VOLNA_NETWORK_HOST;
-  if (process.env.VOLNA_ALLOW_LAN === 'true' || process.env.VOLNA_ALLOW_LAN === '1') {
+  const envHost = envAny('NOTHING_HOST', 'VOLNA_HOST');
+  if (envHost) cfg.host = envHost;
+  const envNetworkHost = envAny('NOTHING_NETWORK_HOST', 'VOLNA_NETWORK_HOST');
+  if (envNetworkHost) cfg.network.host = envNetworkHost;
+  const allowLan = envAny('NOTHING_ALLOW_LAN', 'VOLNA_ALLOW_LAN');
+  if (allowLan === 'true' || allowLan === '1') {
     cfg.network.allowLan = true;
     cfg.network.host = '0.0.0.0';
   }
-  if (process.env.VOLNA_UPDATE_URL) cfg.updates.url = process.env.VOLNA_UPDATE_URL;
+  const updateUrl = envAny('NOTHING_UPDATE_URL', 'VOLNA_UPDATE_URL');
+  if (updateUrl) cfg.updates.url = updateUrl;
   if (process.env.GITHUB_OWNER) cfg.updates.owner = process.env.GITHUB_OWNER;
   if (process.env.GITHUB_REPO) cfg.updates.repo = process.env.GITHUB_REPO;
-  if (process.env.VOLNA_AUTO_UPDATE === 'false') cfg.updates.autoCheck = false;
+  const autoUpdate = envAny('NOTHING_AUTO_UPDATE', 'VOLNA_AUTO_UPDATE');
+  if (autoUpdate === 'false') cfg.updates.autoCheck = false;
   for (const key of Object.keys(cfg.integrations)) {
     const envKey = key.replace(/[A-Z]/g, (m) => '_' + m).toUpperCase();
     if (process.env[envKey]) cfg.integrations[key] = process.env[envKey];

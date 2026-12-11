@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'volna.token';
+const TOKEN_KEY = 'nothing.token';
 
 class ApiError extends Error {
   constructor(message, status, data) {
@@ -69,7 +69,7 @@ const api = {
       }
     }
     if (response.status === 401) {
-      window.dispatchEvent(new CustomEvent('volna:unauthorized'));
+      window.dispatchEvent(new CustomEvent('nothing:unauthorized'));
     }
     if (!response.ok) {
       throw new ApiError((data && data.error) || `Ошибка ${response.status}`, response.status, data);

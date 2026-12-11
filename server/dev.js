@@ -12,7 +12,7 @@ const port = Number(process.env.PORT) || config.port || 45871;
 
 const server = app.listen(port, listenHost(config), () => {
   console.log('');
-  console.log('  Volna запущена:  http://127.0.0.1:' + port);
+  console.log('  Nothing запущена:  http://127.0.0.1:' + port);
   console.log('  Данные:          ' + path.join(__dirname, '..', 'data'));
   if (config.httpsProxy !== false) {
     try {

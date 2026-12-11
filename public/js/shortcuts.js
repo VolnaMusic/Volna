@@ -64,7 +64,7 @@ export function openShortcutHelp() {
   </div>`;
   openModal({
     title: `${icon('key')} Горячие клавиши`,
-    sub: 'Volna управляется с клавиатуры — не обязательно тянуться к мышке',
+    sub: 'Nothing управляется с клавиатуры — не обязательно тянуться к мышке',
     className: 'shortcuts-modal',
     body
   });

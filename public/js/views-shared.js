@@ -26,7 +26,7 @@ export function playTracks(tracks, index, context = {}) {
   const track = tracks[index];
   if (!track) return;
   if (!api.streamUrl(track)) {
-    toast(`Этот источник не отдаёт аудио в Volna — откройте трек в ${sourceName(track)}`, 'error');
+    toast(`Этот источник не отдаёт аудио в Nothing — откройте трек в ${sourceName(track)}`, 'error');
     return;
   }
   const started = player.setQueue(tracks, index, context);
@@ -123,7 +123,7 @@ export function bindTracks(scope, tracks, context = {}) {
     row.addEventListener('dragstart', (event) => {
       if (!event.dataTransfer) return;
       event.dataTransfer.effectAllowed = 'copy';
-      event.dataTransfer.setData('application/x-volna-track', JSON.stringify(track));
+      event.dataTransfer.setData('application/x-nothing-track', JSON.stringify(track));
       event.dataTransfer.setData('text/plain', `${track.artist} — ${track.title}`);
     });
     row.addEventListener('auxclick', (event) => {
@@ -199,7 +199,7 @@ export function openTrackMenu(track, x, y, context = {}) {
   }
   // mods hook
   try {
-    const w = window.__volnaMods;
+    const w = window.__nothingMods || window.__volnaMods;
     if (w && typeof w.trackMenuItems === 'function') {
       const extra = w.trackMenuItems(track, context) || [];
       if (extra.length) items.push('-', ...extra);

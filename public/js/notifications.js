@@ -151,7 +151,7 @@ export function initNotifications() {
   pollTimer = setInterval(() => {
     if (!document.hidden) refresh();
   }, 20000);
-  window.addEventListener('volna:chat-unread', (event) => {
+  window.addEventListener('nothing:chat-unread', (event) => {
     const detail = event.detail || {};
     data.unread = Number(detail.totalUnread) || 0;
     const unreadByUser = new Map((detail.users || []).map((user) => [user.id, Number(user.unread) || 0]));

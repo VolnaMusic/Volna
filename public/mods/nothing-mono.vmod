@@ -1,0 +1,20 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "nothing-mono",
+  "name": "Nothing Mono",
+  "description": "Строгая монохромная тема: белый акцент, чёрные поверхности и точечная сетка. Ничего лишнего.",
+  "theme": {
+    "vars": {
+      "--accent": "#ffffff",
+      "--accent-2": "#bdbdbd",
+      "--accent-rgb": "255,255,255",
+      "--accent-ink": "#000000",
+      "--nothing-red": "#ffffff",
+      "--nothing-red-rgb": "255,255,255"
+    }
+  },
+  "css": "body.mod-theme-nothing-mono { --nothing-red: #fff; --nothing-red-rgb: 255,255,255; --nothing-red-rgb: 255,255,255; --nothing-grid: rgba(255,255,255,.11); }\nbody.mod-theme-nothing-mono .backdrop::after { opacity: .18; filter: blur(100px); background: radial-gradient(circle, rgba(255,255,255,.22), transparent 64%); }\nbody.mod-theme-nothing-mono .brand-dot, body.mod-theme-nothing-mono .sidebar__brand .brand-dot { background: #fff !important; color: #000 !important; }\nbody.mod-theme-nothing-mono .nav-item.is-active::before { background: #fff !important; }\nbody.mod-theme-nothing-mono .btn--accent, body.mod-theme-nothing-mono .upload-btn, body.mod-theme-nothing-mono .card__play, body.mod-theme-nothing-mono .fab { background: #f4f4f4 !important; color: #000 !important; box-shadow: 0 12px 32px rgba(255,255,255,.14) !important; }\nbody.mod-theme-nothing-mono .btn--accent:hover, body.mod-theme-nothing-mono .upload-btn:hover, body.mod-theme-nothing-mono .card__play:hover, body.mod-theme-nothing-mono .fab:hover { background: #fff !important; }\nbody.mod-theme-nothing-mono .card__badge, body.mod-theme-nothing-mono .chip { border-color: rgba(255,255,255,.24) !important; }\nbody.mod-theme-nothing-mono .stat-dot.is-on { background: #fff !important; }\nbody.mod-theme-nothing-mono .stat-hero__card--accent { background: linear-gradient(140deg,#fff,#cfcfcf) !important; color: #000 !important; }\nbody.mod-theme-nothing-mono .stat-hero__card--accent .stat-hero__label, body.mod-theme-nothing-mono .stat-hero__card--accent .stat-hero__hint { color: rgba(0,0,0,.62) !important; }\nbody.mod-theme-nothing-mono ::selection { background: #fff; color: #000; }\nbody.mod-theme-nothing-mono .player__play { background: #fff !important; color: #000 !important; }\nbody.mod-theme-nothing-mono .player__play:hover { background: #d7d7d7 !important; color: #000 !important; }\nbody.mod-theme-nothing-mono .brand-mark { filter: grayscale(1) brightness(1.06); }\n"
+}

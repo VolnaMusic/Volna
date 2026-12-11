@@ -52,7 +52,7 @@ export async function renderModeration(root) {
   async function refreshConfig() {
     try {
       state.config = await api.config();
-      window.dispatchEvent(new Event('volna:announcement'));
+      window.dispatchEvent(new Event('nothing:announcement'));
     } catch {
       // объявление появится после следующей перезагрузки
     }

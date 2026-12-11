@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Volna — музыкальная площадка для Windows и Linux</title>
-  <meta name="description" content="Volna — бесплатное музыкальное приложение: поиск по сервисам, плеер, плейлисты, тексты песен из LRCLIB и Genius, темы оформления и социальные функции. Скачать для Windows и Linux.">
-  <meta name="theme-color" content="#0b0b0e">
-  <meta property="og:title" content="Volna — музыка в одном приложении">
-  <meta property="og:description" content="Поиск треков, свой плеер, плейлисты, караоке-тексты и красивые темы. Бесплатно для Windows и Linux.">
+  <title>Nothing — музыкальная площадка для Windows и Linux</title>
+  <meta name="description" content="Nothing — бесплатное музыкальное приложение: поиск по сервисам, плеер, плейлисты, тексты песен из LRCLIB и Genius, темы оформления и социальные функции. Скачать для Windows и Linux.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Nothing — музыка в одном приложении">
+  <meta property="og:description" content="Поиск треков, свой плеер, плейлисты, глиф-визуализатор, итоги года и каталог модов. Бесплатно для Windows и Linux.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/icon.png">
+  <meta property="og:url" content="https://nothingii.github.io/Nothing/">
+  <meta property="og:image" content="https://nothingii.github.io/Nothing/assets/icon.png">
+  <link rel="canonical" href="https://nothingii.github.io/Nothing/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- NAV -->
   <header class="nav" id="nav">
     <div class="container nav__inner">
-      <a class="brand" href="#top" aria-label="Volna на главную">
+      <a class="brand" href="#top" aria-label="Nothing на главную">
         <img class="brand__icon" src="assets/icon.png" alt="" width="36" height="36">
-        <span class="brand__name">Volna</span>
+        <span class="brand__name">Nothing</span>
       </a>
       <button class="nav__toggle" id="navToggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="navMenu">
         <span></span><span></span>
@@ -34,7 +34,7 @@
         <a class="nav__link" href="#install">Установка</a>
         <a class="nav__link" href="#mods">Моды</a>
         <a class="nav__link" href="#faq">FAQ</a>
-        <a class="btn btn--sm btn--primary nav__cta" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+        <a class="btn btn--sm btn--primary nav__cta" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Скачать
         </a>
@@ -65,22 +65,22 @@
         <div class="hero__copy">
           <p class="eyebrow">
             <span class="eyebrow__dot"></span>
-            Бесплатно · Windows и Linux · v1.0.9
+            Бесплатно · Windows и Linux · v1.1.0
           </p>
           <h1 class="hero__title">
-            Музыка, которая
-            <span class="text-gradient">ловит волну</span>
+            Музыка.
+            <span class="text-gradient">Ничего лишнего.</span>
           </h1>
           <p class="hero__lead">
-            Volna — музыкальное приложение для компьютера. Ищите треки по сервисам,
-            собирайте плейлисты, слушайте с удобным плеером и смотрите текст песни прямо в приложении.
+            Nothing — музыкальное приложение для компьютера. Ищите треки по сервисам,
+            собирайте плейлисты, слушайте с глиф-визуализатором и смотрите текст песни прямо в приложении.
           </p>
           <div class="hero__actions">
-            <a class="btn btn--primary btn--lg" id="heroDownload" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+            <a class="btn btn--primary btn--lg" id="heroDownload" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span id="heroDownloadLabel">Скачать для Windows</span>
             </a>
-            <a class="btn btn--ghost btn--lg" href="https://github.com/VolnaMusic/Volna" target="_blank" rel="noopener">
+            <a class="btn btn--ghost btn--lg" href="https://github.com/nothingii/Nothing" target="_blank" rel="noopener">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49v-1.72c-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.85.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.95.68 1.92v2.84c0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"/></svg>
               GitHub
             </a>
@@ -97,8 +97,8 @@
             <div class="app-mock__window">
               <div class="app-mock__topbar">
                 <div class="app-mock__dots"><span></span><span></span><span></span></div>
-                <div class="app-mock__title">Volna</div>
-                <div class="app-mock__pill">v1.0.9</div>
+                <div class="app-mock__title">Nothing</div>
+                <div class="app-mock__pill">v1.1.0</div>
               </div>
               <div class="app-mock__body">
                 <aside class="app-mock__sidebar">
@@ -185,7 +185,7 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 4.5h7l4 4V19a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 19V5a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M14 4.5V9h4" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 13h4M9.5 16h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </div>
             <h3 class="feature-card__title">Текст песни</h3>
-            <p class="feature-card__text">Синхронный текст из LRCLIB, а если таймингов нет — Volna сама найдёт слова на Genius. Без ИИ и ключей.</p>
+            <p class="feature-card__text">Синхронный текст из LRCLIB, а если таймингов нет — Nothing сама найдёт слова на Genius. Без ИИ и ключей.</p>
           </article>
           <article class="feature-card">
             <div class="feature-card__icon">
@@ -199,14 +199,49 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M4.2 7.2l2.1 1.2M17.7 15.6l2.1 1.2M3 12h3M18 12h3M4.2 16.8l2.1-1.2M17.7 8.4l2.1-1.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.7"/></svg>
             </div>
             <h3 class="feature-card__title">Темы и оформление</h3>
-            <p class="feature-card__text">Светлая, тёмная и аниме-темы, акценты, фон, плотность интерфейса — настройте Volna под себя.</p>
+            <p class="feature-card__text">Светлая, тёмная и аниме-темы, акценты, фон, плотность интерфейса — настройте Nothing под себя.</p>
           </article>
           <article class="feature-card">
             <div class="feature-card__icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15.5 8.5a2.5 2.5 0 1 0-2.45-3M15.5 8.5a2.5 2.5 0 1 1-2.45 3M15.5 8.5h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8M14 19c0-1.8 1.2-3.1 2.8-3.1 1.5 0 2.7 1.3 2.7 3.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </div>
             <h3 class="feature-card__title">Друзья и площадка</h3>
-            <p class="feature-card__text">Профили, друзья, сообщения и общая музыкальная площадка — делитесь находками прямо в Volna.</p>
+            <p class="feature-card__text">Профили, друзья, сообщения и общая музыкальная площадка — делитесь находками прямо в Nothing.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 7.5h3.4l5.2 9h3.6M3 16.5h3.4l5.2-9h3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m17.4 4.5 2.8 3-2.8 3M17.4 13.5l2.8 3-2.8 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3 class="feature-card__title">Кроссфейд</h3>
+            <p class="feature-card__text">Плавные переходы между треками от 2 до 12 секунд — музыка не прерывается ни на секунду.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="13" cy="10" r="1.3" fill="currentColor"/><circle cx="17" cy="7" r="1.3" fill="currentColor"/><circle cx="20" cy="12" r="1.3" fill="currentColor"/><circle cx="7" cy="14" r="1.3" fill="currentColor"/><circle cx="11" cy="16" r="1.3" fill="currentColor"/><circle cx="15" cy="14" r="1.3" fill="currentColor"/><circle cx="18" cy="18" r="1.3" fill="currentColor"/><circle cx="5" cy="19" r="1.3" fill="currentColor"/><circle cx="11" cy="20.5" r="1.3" fill="currentColor"/><circle cx="16" cy="21" r="1.3" fill="currentColor"/></svg>
+            </div>
+            <h3 class="feature-card__title">Глиф-визуализатор</h3>
+            <p class="feature-card__text">Точечная матрица реагирует на частоты в реальном времени — в плеере и на экране «Сейчас играет».</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="15" rx="2.4" stroke="currentColor" stroke-width="1.7"/><rect x="12.2" y="11.6" width="6.2" height="5.4" rx="1.3" stroke="currentColor" stroke-width="1.5"/></svg>
+            </div>
+            <h3 class="feature-card__title">Мини-плеер</h3>
+            <p class="feature-card__text">Компактное окно поверх всех окон: обложка, управление, визуализатор и быстрый возврат в приложение.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4" cy="10" r="1.4" fill="currentColor"/><circle cx="10" cy="4" r="1.4" fill="currentColor"/><circle cx="16" cy="13" r="1.4" fill="currentColor"/><circle cx="22" cy="7" r="1.4" fill="currentColor"/></svg>
+            </div>
+            <h3 class="feature-card__title">Итоги и статистика</h3>
+            <p class="feature-card__text">Время прослушивания, серии, топ исполнителей и треков за неделю, месяц или три месяца. Локально.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card__icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/></svg>
+            </div>
+            <h3 class="feature-card__title">Каталог модов</h3>
+            <p class="feature-card__text">13 модов в одном каталоге: темы, курсоры, типографика и функции. Установка в один клик прямо из настроек.</p>
           </article>
         </div>
       </div>
@@ -216,10 +251,10 @@
     <section class="section section--soft" id="lyrics">
       <div class="container lyrics-showcase">
         <div class="lyrics-showcase__copy">
-          <p class="eyebrow"><span class="eyebrow__dot"></span>Новое в 1.0.9</p>
+          <p class="eyebrow"><span class="eyebrow__dot"></span>Новое в 1.1.0</p>
           <h2 class="section__title">Текст песни <span class="text-gradient">находится сам</span></h2>
           <p class="section__lead section__lead--left">
-            Включили трек — Volna подбирает текст. Сначала ищется синхронизация в LRCLIB,
+            Включили трек — Nothing подбирает текст. Сначала ищется синхронизация в LRCLIB,
             а если её нет — приложение находит слова на <strong>Genius</strong> по названию и исполнителю.
           </p>
           <ul class="checklist">
@@ -227,8 +262,8 @@
             <li><span class="checklist__ic">✓</span><span>Без API-ключей и сложной настройки.</span></li>
             <li><span class="checklist__ic">✓</span><span>Синхронный караоке, когда есть тайм-коды, и обычный текст — когда тайм-кодов нет.</span></li>
           </ul>
-          <a class="text-link" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
-            Попробовать в v1.0.9
+          <a class="text-link" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">
+            Попробовать в v1.1.0
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </a>
         </div>
@@ -262,40 +297,40 @@
         <div class="section__head section__head--row">
           <div>
             <p class="eyebrow"><span class="eyebrow__dot"></span>Оформление</p>
-            <h2 class="section__title">Настроение под <span class="text-gradient">ваш вкус</span></h2>
-            <p class="section__lead section__lead--left">От спокойной тёмной темы до ярких аниме-палитр с талисманами на главной.</p>
+            <h2 class="section__title">Nothing OS <span class="text-gradient">по умолчанию</span></h2>
+            <p class="section__lead section__lead--left">Точечная графика, Inter, красный акцент и чистые поверхности. Остальные темы и моды — в каталоге.</p>
           </div>
         </div>
         <div class="themes-grid">
           <div class="theme-card">
-            <div class="theme-card__swatch theme-card__swatch--dark"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Тёмная</div>
-            <div class="theme-card__desc">Классический фокус на музыке</div>
+            <div class="theme-card__swatch theme-card__swatch--nothing"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Nothing OS</div>
+            <div class="theme-card__desc">Чёрный, белый и красный глиф</div>
           </div>
           <div class="theme-card">
-            <div class="theme-card__swatch theme-card__swatch--konata"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Коната</div>
-            <div class="theme-card__desc">Звёздное небо и синий неон</div>
+            <div class="theme-card__swatch theme-card__swatch--mono"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Nothing Mono</div>
+            <div class="theme-card__desc">Строгий чёрно-белый минимализм</div>
           </div>
           <div class="theme-card">
-            <div class="theme-card__swatch theme-card__swatch--miyuki"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Миюки</div>
-            <div class="theme-card__desc">Пудрово-розовая мягкость</div>
+            <div class="theme-card__swatch theme-card__swatch--crimson"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Redline</div>
+            <div class="theme-card__desc">Красные линии и агрессивный акцент</div>
           </div>
           <div class="theme-card">
-            <div class="theme-card__swatch theme-card__swatch--tsukasa"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Цукаса</div>
-            <div class="theme-card__desc">Лавандовый и тёплый жёлтый</div>
+            <div class="theme-card__swatch theme-card__swatch--amber"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Amber Terminal</div>
+            <div class="theme-card__desc">Тёплый янтарный монитор</div>
           </div>
           <div class="theme-card">
-            <div class="theme-card__swatch theme-card__swatch--kagami"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Кагами</div>
-            <div class="theme-card__desc">Фиолетовый с тёплым акцентом</div>
+            <div class="theme-card__swatch theme-card__swatch--frost"><span></span><span></span><span></span></div>
+            <div class="theme-card__name">Frost</div>
+            <div class="theme-card__desc">Ледяное стекло и голубой свет</div>
           </div>
           <div class="theme-card">
             <div class="theme-card__swatch theme-card__swatch--ultra"><span></span><span></span><span></span></div>
-            <div class="theme-card__name">Ultraviolet</div>
-            <div class="theme-card__desc">Неон и контраст</div>
+            <div class="theme-card__name">Neon Grid</div>
+            <div class="theme-card__desc">Синтвейв и неоновая сетка</div>
           </div>
         </div>
       </div>
@@ -306,7 +341,7 @@
       <div class="container">
         <div class="section__head section__head--center">
           <p class="eyebrow eyebrow--center"><span class="eyebrow__dot"></span>Скачать</p>
-          <h2 class="section__title">Установите Volna <span class="text-gradient">за минуту</span></h2>
+          <h2 class="section__title">Установите Nothing <span class="text-gradient">за минуту</span></h2>
           <p class="section__lead">Выберите версию для своей системы. Приложение бесплатное.</p>
         </div>
         <div class="download-grid">
@@ -320,7 +355,7 @@
             <h3 class="download-card__title">Windows</h3>
             <p class="download-card__text">Установщик для Windows 10/11. Также доступна portable-версия, которую не нужно устанавливать.</p>
             <div class="download-card__actions">
-              <a class="btn btn--primary" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">Скачать .exe</a>
+              <a class="btn btn--primary" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">Скачать .exe</a>
               <span class="download-card__meta">x64</span>
             </div>
           </article>
@@ -333,14 +368,14 @@
             <h3 class="download-card__title">Linux</h3>
             <p class="download-card__text">Пакеты для Linux доступны на странице релизов GitHub (AppImage / deb).</p>
             <div class="download-card__actions">
-              <a class="btn btn--ghost" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">Открыть релизы</a>
+              <a class="btn btn--ghost" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">Открыть релизы</a>
               <span class="download-card__meta">x64</span>
             </div>
           </article>
         </div>
         <p class="install-note">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          Все версии и история изменений — на странице <a class="text-link text-link--inline" href="https://github.com/VolnaMusic/Volna/releases" target="_blank" rel="noopener">GitHub Releases</a>.
+          Все версии и история изменений — на странице <a class="text-link text-link--inline" href="https://github.com/nothingii/Nothing/releases" target="_blank" rel="noopener">GitHub Releases</a>.
         </p>
       </div>
     </section>
@@ -350,43 +385,133 @@
       <div class="container">
         <div class="section__head section__head--center">
           <p class="eyebrow eyebrow--center"><span class="eyebrow__dot"></span>Моды</p>
-          <h2 class="section__title">Расширяйте Volna <span class="text-gradient">модами</span></h2>
-          <p class="section__lead">Моды Volna — это файлы <code>.vmod</code>. Скачайте мод, откройте Volna → Настройки → Моды и установите файл. Моды безопасны: они меняют оформление/настройки и не запускают произвольный код.</p>
+          <h2 class="section__title">Расширяйте Nothing <span class="text-gradient">модами</span></h2>
+          <p class="section__lead">Моды Nothing — это файлы <code>.vmod</code>. Скачайте мод, откройте Nothing → Настройки → Моды и установите файл. Или нажмите «Установить» прямо в каталоге приложения. Моды безопасны: они меняют оформление и настройки и не запускают произвольный код.</p>
         </div>
         <div class="mods-grid">
           <article class="mod-card">
             <div class="mod-card__icon mod-card__icon--pink">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4l10 7-5 1 3 6-2 1-3-6-3 4V4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
             </div>
-            <div class="mod-card__meta">.vmod · курсор</div>
+            <div class="mod-card__meta">.vmod · курсор · v1.0.0</div>
             <h3 class="mod-card__title">Кастомный курсор</h3>
-            <p class="mod-card__text">Неоновый розово-фиолетовый курсор Volna вместо стандартной мыши.</p>
+            <p class="mod-card__text">Неоновый курсор Nothing (розовый указатель) — заменяет стандартную мышь в приложении.</p>
             <a class="btn btn--ghost btn--sm" href="mods/custom-cursor.vmod" download>Скачать .vmod</a>
           </article>
           <article class="mod-card">
             <div class="mod-card__icon mod-card__icon--blue">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
             </div>
-            <div class="mod-card__meta">.vmod · тема</div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
             <h3 class="mod-card__title">GNOME (Adwaita Dark)</h3>
-            <p class="mod-card__text">Тема в стиле Linux GNOME: тёмно-серые поверхности и синий акцент Adwaita.</p>
+            <p class="mod-card__text">Тема в стиле Linux GNOME / Adwaita Dark: тёмно-серые поверхности, синий акцент и спокойные скругления.</p>
             <a class="btn btn--ghost btn--sm" href="mods/gnome-theme.vmod" download>Скачать .vmod</a>
           </article>
           <article class="mod-card">
             <div class="mod-card__icon mod-card__icon--green">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <div class="mod-card__meta">.vmod · функция</div>
+            <div class="mod-card__meta">.vmod · функция · v1.0.0</div>
             <h3 class="mod-card__title">Скачивание треков</h3>
-            <p class="mod-card__text">Добавляет пункт «Скачать трек» в меню трека, чтобы сохранить аудио на устройство.</p>
+            <p class="mod-card__text">Добавляет пункт «Скачать трек» в меню трека (ПКМ / три точки). Сохраняет аудио на устройство.</p>
             <a class="btn btn--ghost btn--sm" href="mods/download-track.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--violet">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Nothing Mono</h3>
+            <p class="mod-card__text">Строгая монохромная тема: белый акцент, чёрные поверхности и точечная сетка. Ничего лишнего.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/nothing-mono.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--amber">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Redline</h3>
+            <p class="mod-card__text">Агрессивная версия Nothing OS: красные линии, красная сетка и акцент на каждом элементе управления.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/redline.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--mono">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">CRT Green</h3>
+            <p class="mod-card__text">Зелёный фосфорный терминал: сканлайны, моноширинный шрифт и мягкое свечение. Для тех, кто скучает по ЭЛТ.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/crt-green.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--pink">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Amber Terminal</h3>
+            <p class="mod-card__text">Тёплая янтарная тема в духе старых мониторов: сканлайны, янтарные акценты и глубокий чёрный.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/amber-terminal.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Paper</h3>
+            <p class="mod-card__text">Светлая бумажная тема: тёплый фон, чёрные чернила и красный штамп. Полная противоположность AMOLED.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/paper.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--green">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Frost</h3>
+            <p class="mod-card__text">Ледяное стекло: голубые блики, усиленное размытие и морозная сетка. Холодный вариант Nothing OS.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/frost.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--violet">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1 2.2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="16" cy="9.5" r="1.2" fill="currentColor"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · тема · v1.0.0</div>
+            <h3 class="mod-card__title">Neon Grid</h3>
+            <p class="mod-card__text">Синтвейв-сетка: неоновая перспектива, пурпурно-бирюзовые блики и максимальный глоу.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/neon-grid.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--amber">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · стиль · v1.0.0</div>
+            <h3 class="mod-card__title">Big Cover</h3>
+            <p class="mod-card__text">Крупные обложки и большой «Сейчас играет»: альбомы занимают больше места, интерфейс становится обложкой.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/big-cover.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--mono">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · стиль · v1.0.0</div>
+            <h3 class="mod-card__title">Dense</h3>
+            <p class="mod-card__text">Плотный интерфейс: компактные отступы, меньше обложки и больше строк на экране. Для больших библиотек.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/dense.vmod" download>Скачать .vmod</a>
+          </article>
+          <article class="mod-card">
+            <div class="mod-card__icon mod-card__icon--pink">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mod-card__meta">.vmod · стиль · v1.0.0</div>
+            <h3 class="mod-card__title">Dot Display</h3>
+            <p class="mod-card__text">Типографический мод: точечный Doto в заголовках, верхний регистр и широкие трекинги. Интерфейс как обложка альбома.</p>
+            <a class="btn btn--ghost btn--sm" href="mods/dot-display.vmod" download>Скачать .vmod</a>
           </article>
         </div>
         <div class="mods-how">
           <div class="mods-how__title">Как установить мод</div>
           <ol class="mods-how__steps">
             <li>Скачайте файл <code>.vmod</code>.</li>
-            <li>Откройте Volna → <strong>Настройки</strong> → <strong>Моды</strong>.</li>
+            <li>Откройте Nothing → <strong>Настройки</strong> → <strong>Моды</strong>.</li>
             <li>Нажмите «Установить .vmod» и выберите файл.</li>
             <li>Включите или выключите мод переключателем.</li>
           </ol>
@@ -399,25 +524,25 @@
       <div class="container faq-layout">
         <div class="section__head">
           <p class="eyebrow"><span class="eyebrow__dot"></span>Вопросы</p>
-          <h2 class="section__title">Частое о <span class="text-gradient">Volna</span></h2>
+          <h2 class="section__title">Частое о <span class="text-gradient">Nothing</span></h2>
           <p class="section__lead section__lead--left">Коротко о главном. Подробности — в репозитории на GitHub.</p>
         </div>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-item__q">Volna бесплатная?<span class="faq-item__chev"></span></summary>
-            <div class="faq-item__a"><p>Да. Volna бесплатна для Windows и Linux. Скачать можно на странице релизов GitHub.</p></div>
+            <summary class="faq-item__q">Nothing бесплатное?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>Да. Nothing бесплатно для Windows и Linux. Скачать можно на странице релизов GitHub.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-item__q">Как Volna находит текст песни?<span class="faq-item__chev"></span></summary>
-            <div class="faq-item__a"><p>Сначала приложение ищет синхронизированный текст в LRCLIB. Если точных таймингов нет, Volna ищет текст на Genius по названию и исполнителю и показывает его в плеере. Никакой ИИ-генерации и API-ключей не требуется.</p></div>
+            <summary class="faq-item__q">Как Nothing находит текст песни?<span class="faq-item__chev"></span></summary>
+            <div class="faq-item__a"><p>Сначала приложение ищет синхронизированный текст в LRCLIB. Если точных таймингов нет, Nothing ищет текст на Genius по названию и исполнителю и показывает его в плеере. Никакой ИИ-генерации и API-ключей не требуется.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-item__q">Это веб-сайт или приложение?<span class="faq-item__chev"></span></summary>
-            <div class="faq-item__a"><p>Volna — это десктопное приложение (Electron) для Windows и Linux. Этот сайт — страница для скачивания и информации о возможностях.</p></div>
+            <div class="faq-item__a"><p>Nothing — это десктопное приложение (Electron) для Windows и Linux. Этот сайт — страница для скачивания и информации о возможностях.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-item__q">Где сообщить о проблеме или предложить идею?<span class="faq-item__chev"></span></summary>
-            <div class="faq-item__a"><p>В репозитории <a class="text-link text-link--inline" href="https://github.com/VolnaMusic/Volna/issues" target="_blank" rel="noopener">GitHub Issues</a>. Там же можно посмотреть, как развивается проект.</p></div>
+            <div class="faq-item__a"><p>В репозитории <a class="text-link text-link--inline" href="https://github.com/nothingii/Nothing/issues" target="_blank" rel="noopener">GitHub Issues</a>. Там же можно посмотреть, как развивается проект.</p></div>
           </details>
         </div>
       </div>
@@ -426,11 +551,11 @@
     <!-- CTA -->
     <section class="section cta">
       <div class="container cta__inner">
-        <h2 class="cta__title">Готовы включить <span class="text-gradient">волну</span>?</h2>
-        <p class="cta__lead">Скачайте Volna для Windows или Linux и соберите свою музыку в одном красивом приложении.</p>
-        <a class="btn btn--primary btn--lg" href="https://github.com/VolnaMusic/Volna/releases/latest" target="_blank" rel="noopener">
+        <h2 class="cta__title">Готовы услышать <span class="text-gradient">больше</span>?</h2>
+        <p class="cta__lead">Скачайте Nothing для Windows или Linux и соберите свою музыку в одном красивом приложении.</p>
+        <a class="btn btn--primary btn--lg" href="https://github.com/nothingii/Nothing/releases/latest" target="_blank" rel="noopener">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Скачать Volna
+          Скачать Nothing
         </a>
       </div>
     </section>
@@ -441,7 +566,7 @@
       <div class="footer__brand">
         <div class="brand">
           <img class="brand__icon" src="assets/icon.png" alt="" width="32" height="32">
-          <span class="brand__name">Volna</span>
+          <span class="brand__name">Nothing</span>
         </div>
         <p class="footer__tag">Музыкальная площадка для компьютера.</p>
       </div>
@@ -455,14 +580,14 @@
         </div>
         <div class="footer__col">
           <div class="footer__head">Проект</div>
-          <a class="footer__link" href="https://github.com/VolnaMusic/Volna" target="_blank" rel="noopener">GitHub</a>
-          <a class="footer__link" href="https://github.com/VolnaMusic/Volna/releases" target="_blank" rel="noopener">Релизы</a>
-          <a class="footer__link" href="https://github.com/VolnaMusic/Volna/issues" target="_blank" rel="noopener">Сообщить о проблеме</a>
+          <a class="footer__link" href="https://github.com/nothingii/Nothing" target="_blank" rel="noopener">GitHub</a>
+          <a class="footer__link" href="https://github.com/nothingii/Nothing/releases" target="_blank" rel="noopener">Релизы</a>
+          <a class="footer__link" href="https://github.com/nothingii/Nothing/issues" target="_blank" rel="noopener">Сообщить о проблеме</a>
         </div>
       </div>
     </div>
     <div class="container footer__bottom">
-      <span>© <span id="year"></span> Volna</span>
+      <span>© <span id="year"></span> Nothing</span>
       <span class="footer__muted">Сделано с любовью к музыке.</span>
     </div>
   </footer>

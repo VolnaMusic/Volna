@@ -26,7 +26,7 @@ function genderLabel(value) {
 function applyUser(user) {
   state.user = user;
   emit('profile');
-  window.dispatchEvent(new Event('volna:profile'));
+  window.dispatchEvent(new Event('nothing:profile'));
 }
 
 export async function renderProfile(root) {
@@ -56,8 +56,8 @@ export async function renderProfile(root) {
       <div class="profile-layout">
         <aside class="panel profile-identity">
           <div class="profile-avatar">${avatarMarkup(user)}</div>
-          <h2>${esc(user.name || user.login || 'Volna')}</h2>
-          <div class="profile-username">@${esc(user.username || user.login || 'volna')}</div>
+          <h2>${esc(user.name || user.login || 'Nothing')}</h2>
+          <div class="profile-username">@${esc(user.username || user.login || 'nothing')}</div>
           <div class="profile-badges">${verifiedMarkup(user)}</div>
           ${verificationStatusMarkup(user)}
           ${user.status ? `<div class="profile-status">${esc(user.status)}</div>` : ''}
@@ -70,7 +70,7 @@ export async function renderProfile(root) {
           <div class="profile-meta">
             <div>${icon('calendar')} <span>Рождён: ${esc(user.birthDate ? when(`${user.birthDate}T00:00:00`) : '—')}</span></div>
             <div>${icon('user')} <span>Гендер: ${esc(genderLabel(user.gender))}</span></div>
-            <div>${icon('clock')} <span>На Volna с ${esc(when(user.createdAt))}</span></div>
+            <div>${icon('clock')} <span>На Nothing с ${esc(when(user.createdAt))}</span></div>
             <div>${icon('shieldCheck')} <span>ID: ${esc(String(user.id || '').slice(0, 8))}</span></div>
           </div>
           ${user.bio ? `<p class="profile-note" style="margin-top:14px">${esc(user.bio)}</p>` : ''}
@@ -92,7 +92,7 @@ export async function renderProfile(root) {
             </div>
             <div class="profile-field">
               <label for="pfStatus">Статус</label>
-              <input id="pfStatus" name="status" maxlength="160" value="${esc(user.status || '')}" placeholder="Слушаю Volna">
+              <input id="pfStatus" name="status" maxlength="160" value="${esc(user.status || '')}" placeholder="Слушаю Nothing">
             </div>
             <div class="profile-field">
               <label for="pfBio">Описание</label>

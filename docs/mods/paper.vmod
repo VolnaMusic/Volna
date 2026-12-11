@@ -1,0 +1,31 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "paper",
+  "name": "Paper",
+  "description": "Светлая бумажная тема: тёплый фон, чёрные чернила и красный штамп. Полная противоположность AMOLED.",
+  "theme": {
+    "vars": {
+      "--accent": "#c81e1e",
+      "--accent-2": "#e04a3a",
+      "--accent-rgb": "200,30,30",
+      "--accent-ink": "#ffffff",
+      "--bg": "#efebe2",
+      "--bg-2": "#e7e2d7",
+      "--text": "#161513",
+      "--muted": "#5d5a52",
+      "--dim": "#8a857a",
+      "--line": "rgba(20,18,15,.14)",
+      "--line-strong": "rgba(20,18,15,.26)",
+      "--panel": "rgba(255,252,246,.86)",
+      "--panel-2": "rgba(255,252,246,.94)",
+      "--panel-solid": "#fbf8f1",
+      "--field": "rgba(20,18,15,.05)",
+      "--nothing-red": "#c81e1e",
+      "--nothing-grid": "rgba(20,18,15,.13)"
+    }
+  },
+  "css": "body.mod-theme-paper { background: #efebe2 !important; color: #161513 !important; }\nbody.mod-theme-paper .backdrop { background: #efebe2 !important; }\nbody.mod-theme-paper .backdrop__image { background: radial-gradient(900px 600px at 15% -10%, rgba(200,30,30,.08), transparent 60%), linear-gradient(170deg,#f6f2ea,#e8e3d8) !important; filter: none !important; opacity: 1 !important; transform: none !important; }\nbody.mod-theme-paper .backdrop::before { background-image: radial-gradient(circle, rgba(20,18,15,.13) 1px, transparent 1.35px) !important; background-size: 22px 22px !important; opacity: .55 !important; }\nbody.mod-theme-paper .backdrop::after, body.mod-theme-paper .backdrop__orb, body.mod-theme-paper .backdrop__noise { display: none !important; }\nbody.mod-theme-paper .backdrop__shade { background: linear-gradient(180deg,rgba(239,235,226,.1),rgba(239,235,226,.4)) !important; }\nbody.mod-theme-paper .titlebar, body.mod-theme-paper .sidebar, body.mod-theme-paper .player { background: rgba(250,247,240,.94) !important; border-color: rgba(20,18,15,.14) !important; }\nbody.mod-theme-paper .titlebar__brand, body.mod-theme-paper .sidebar__brand, body.mod-theme-paper .sidebar__brand span:last-child { color: #161513 !important; -webkit-text-fill-color: #161513 !important; }\nbody.mod-theme-paper .brand-dot { color: #c81e1e !important; }\nbody.mod-theme-paper .nav-item { color: #5d5a52 !important; }\nbody.mod-theme-paper .nav-item:hover { background: rgba(20,18,15,.06) !important; color: #161513 !important; }\nbody.mod-theme-paper .nav-item.is-active { background: #161513 !important; color: #f6f2ea !important; }\nbody.mod-theme-paper .side-link, body.mod-theme-paper .sidebar__label, body.mod-theme-paper .user-card__sub { color: #6b675e !important; }\nbody.mod-theme-paper .side-link:hover { background: rgba(20,18,15,.06) !important; color: #161513 !important; }\nbody.mod-theme-paper .page-title, body.mod-theme-paper .section-title, body.mod-theme-paper .greeting__hello, body.mod-theme-paper .track__title, body.mod-theme-paper .card__title, body.mod-theme-paper .player__title { color: #161513 !important; }\nbody.mod-theme-paper .page-sub, body.mod-theme-paper .section-sub, body.mod-theme-paper .card__sub, body.mod-theme-paper .track__artist, body.mod-theme-paper .player__artist { color: #6b675e !important; }\nbody.mod-theme-paper .card__art, body.mod-theme-paper .playlist-card__art, body.mod-theme-paper .faq, body.mod-theme-paper .panel, body.mod-theme-paper .settings-section, body.mod-theme-paper .stat-block, body.mod-theme-paper .mod-card, body.mod-theme-paper .stat-hero__card { background: rgba(255,252,246,.86) !important; border-color: rgba(20,18,15,.16) !important; box-shadow: 0 10px 26px rgba(60,50,35,.08) !important; }\nbody.mod-theme-paper .card:hover .card__art { border-color: rgba(200,30,30,.5) !important; box-shadow: 0 16px 34px rgba(60,50,35,.16) !important; }\nbody.mod-theme-paper .track:hover, body.mod-theme-paper .queue-item:hover { background: rgba(20,18,15,.05) !important; }\nbody.mod-theme-paper .btn { background: rgba(20,18,15,.04) !important; border-color: rgba(20,18,15,.22) !important; color: #161513 !important; }\nbody.mod-theme-paper .btn:hover { background: rgba(20,18,15,.09) !important; }\nbody.mod-theme-paper .btn--accent, body.mod-theme-paper .upload-btn { background: #c81e1e !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; }\nbody.mod-theme-paper .searchbox, body.mod-theme-paper .input, body.mod-theme-paper .settings-row select, body.mod-theme-paper .settings-row input:not([type=checkbox]):not([type=color]) { background: rgba(255,252,246,.9) !important; color: #161513 !important; border-color: rgba(20,18,15,.2) !important; }\nbody.mod-theme-paper .player__play, body.mod-theme-paper .now-playing__play { background: #161513 !important; color: #f6f2ea !important; }\nbody.mod-theme-paper .player__progress::before, body.mod-theme-paper .seek { background: rgba(20,18,15,.16) !important; }\nbody.mod-theme-paper .player__progressFill { background: repeating-linear-gradient(90deg,#161513 0 4px,transparent 4px 8px) !important; }\nbody.mod-theme-paper .stat-dot { background: rgba(20,18,15,.12) !important; }\nbody.mod-theme-paper .stat-dot.is-on { background: #c81e1e !important; }\nbody.mod-theme-paper .stat-hero__card--accent { background: linear-gradient(140deg,#c81e1e,#8d1010) !important; color: #fff !important; border-color: transparent !important; }\nbody.mod-theme-paper .stat-track:hover { background: rgba(20,18,15,.05) !important; }\nbody.mod-theme-paper .now-playing { background: rgba(246,242,234,.97) !important; color: #161513 !important; }\nbody.mod-theme-paper .now-playing__title, body.mod-theme-paper .now-playing__artist { color: #161513 !important; }\nbody.mod-theme-paper .modal { background: #fbf8f1 !important; color: #161513 !important; }\nbody.mod-theme-paper .modal__title { color: #161513 !important; }\nbody.mod-theme-paper ::selection { background: #c81e1e; color: #fff; }"
+}

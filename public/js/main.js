@@ -10,13 +10,14 @@ import {
   openAddToPlaylist
 } from './state.js';
 import { player } from './player.js';
-import { closeNowPlaying, closeOverlays, initPlayerUI, openNowPlaying, toggleQueue } from './player-ui.js';
+import { closeNowPlaying, closeOverlays, initPlayerUI, openNowPlaying, setCompactMode, toggleQueue } from './player-ui.js';
 import { renderHome, renderWave } from './views-home.js';
 import { renderSmart } from './views-smart.js';
 import { renderRecent, renderTop } from './views-discover.js';
 import { renderSearch } from './views-search.js';
 import { renderLibrary, renderPlaylist, renderLiked, renderUploads, createPlaylistModal } from './views-library.js';
 import { renderSettings } from './views-settings.js';
+import { renderStats } from './views-stats.js';
 import { renderProfile } from './views-profile.js';
 import { renderModeration } from './views-moderation.js';
 import { renderChat } from './views-chat.js';
@@ -78,7 +79,7 @@ async function bootstrap() {
   applySettings(state.settings);
   initTitlebar();
   const page = document.getElementById('page');
-  page.innerHTML = `<div style="height:70vh;display:grid;place-items:center"><div class="row" style="gap:10px;color:var(--dim)"><span class="spinner"></span> Запускаю Volna…</div></div>`;
+  page.innerHTML = `<div style="height:70vh;display:grid;place-items:center"><div class="row" style="gap:10px;color:var(--dim)"><span class="spinner"></span> Запускаю Nothing…</div></div>`;
 
   try {
     state.config = await api.config();
@@ -95,7 +96,7 @@ async function bootstrap() {
     } catch (err) {
       if (err.status === 401) api.setToken('');
       else {
-        console.error('[volna] не удалось открыть приложение:', err);
+        console.error('[nothing] не удалось открыть приложение:', err);
         toast(err.message || 'Не удалось загрузить профиль', 'error');
       }
     }
@@ -146,15 +147,21 @@ async function enterApp(me) {
     initCommandPalette();
     renderSidebar();
     initGlobalEvents();
+    if (window.desktop && typeof window.desktop.isCompact === 'function') {
+      window.desktop.isCompact().then((value) => setCompactMode(Boolean(value))).catch(() => {});
+    }
+    if (window.desktop && typeof window.desktop.onCompact === 'function') {
+      window.desktop.onCompact((value) => setCompactMode(Boolean(value)));
+    }
     window.addEventListener('hashchange', () => renderRoute());
     on('library', () => {
       renderSidebar();
       updateNav();
     });
     on('likes', () => updateNav());
-    window.addEventListener('volna:profile', () => renderSidebar());
-    window.addEventListener('volna:announcement', () => renderAnnouncement());
-    window.addEventListener('volna:chat-unread', (event) => applyChatUnread(event.detail || {}));
+    window.addEventListener('nothing:profile', () => renderSidebar());
+    window.addEventListener('nothing:announcement', () => renderAnnouncement());
+    window.addEventListener('nothing:chat-unread', (event) => applyChatUnread(event.detail || {}));
     startChatUnreadPolling();
   } else {
     renderSidebar();
@@ -182,7 +189,8 @@ function renderSidebar() {
   host.innerHTML = `
     <div class="sidebar__top">
       <a class="sidebar__brand" href="#/home" style="text-decoration:none">
-        <span class="brand-mark"></span><span>volna.</span>
+        <img class="brand-mark" src="/img/nothing-mark.svg" alt="" width="26" height="26">
+        <span>nothing<span class="brand-dot">.</span></span>
       </a>
       <button class="sidebar__bell" data-notifications title="Уведомления" aria-label="Уведомления" aria-expanded="false">
         ${icon('bell')}<span class="notif-dot" data-notif-dot hidden></span>
@@ -208,6 +216,7 @@ function renderSidebar() {
       <a class="side-link" href="#/liked" data-nav="liked">${icon('heart')}<span class="truncate">Любимые треки</span></a>
       <a class="side-link" href="#/recent" data-nav="recent">${icon('clock')}<span class="truncate">Недавно прослушанное</span></a>
       <a class="side-link" href="#/top" data-nav="top">${icon('stats')}<span class="truncate">Топ прослушиваний</span></a>
+      <a class="side-link" href="#/stats" data-nav="stats">${icon('dots')}<span class="truncate">Итоги и статистика</span></a>
       <a class="side-link" href="#/uploads" data-nav="uploads">${icon('upload')}<span class="truncate">Загрузки</span></a>
       ${playlists
         .map(
@@ -224,8 +233,8 @@ function renderSidebar() {
       <div class="user-card" data-user-card title="Настройки">
         <span class="avatar">${avatarMarkup(user)}</span>
         <div class="user-card__meta">
-          <div class="user-card__name">${escapeHtml(user.name || user.login || 'Гость')} ${verifiedMarkup(user, user.role === 'owner' ? 'Владелец Volna' : 'Верифицированный аккаунт')}</div>
-          <div class="user-card__sub">@${escapeHtml(user.login || 'volna')}</div>
+          <div class="user-card__name">${escapeHtml(user.name || user.login || 'Гость')} ${verifiedMarkup(user, user.role === 'owner' ? 'Владелец Nothing' : 'Верифицированный аккаунт')}</div>
+          <div class="user-card__sub">@${escapeHtml(user.login || 'nothing')}</div>
         </div>
         ${icon('settings')}
       </div>
@@ -246,14 +255,14 @@ function renderSidebar() {
   host.querySelectorAll('[data-nav^="playlist-"]').forEach((link) => {
     link.addEventListener('dragover', (event) => {
       const types = event.dataTransfer ? [...event.dataTransfer.types] : [];
-      if (!types.includes('application/x-volna-track')) return;
+      if (!types.includes('application/x-nothing-track')) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
       link.classList.add('is-drop');
     });
     link.addEventListener('dragleave', () => link.classList.remove('is-drop'));
     link.addEventListener('drop', async (event) => {
-      const raw = event.dataTransfer && event.dataTransfer.getData('application/x-volna-track');
+      const raw = event.dataTransfer && event.dataTransfer.getData('application/x-nothing-track');
       if (!raw) return;
       event.preventDefault();
       link.classList.remove('is-drop');
@@ -326,6 +335,7 @@ async function renderRoute() {
     else if (route.name === 'smart') await renderSmart(page);
     else if (route.name === 'recent') renderRecent(page);
     else if (route.name === 'top') renderTop(page);
+    else if (route.name === 'stats') await renderStats(page);
     else if (route.name === 'search') await renderSearch(page, route.params);
     else if (route.name === 'feed') await renderFeed(page);
     else if (route.name === 'chat') await renderChat(page, route.params);
@@ -360,7 +370,7 @@ function applyChatUnread(detail) {
     const latest = (detail.users || []).find((user) => Number(user.unread) > 0);
     let muted = new Set();
     try {
-      muted = new Set(JSON.parse(localStorage.getItem('volna.chatMuted') || '[]').map(String));
+      muted = new Set(JSON.parse(localStorage.getItem('nothing.chatMuted') || '[]').map(String));
     } catch {
       muted = new Set();
     }
@@ -390,7 +400,7 @@ function startChatUnreadPolling() {
 
 function initGlobalEvents() {
   document.addEventListener('keydown', handleKeys);
-  window.addEventListener('volna:unauthorized', () => {
+  window.addEventListener('nothing:unauthorized', () => {
     if (unauthorizedHandled) return;
     unauthorizedHandled = true;
     setTimeout(() => {
@@ -400,7 +410,7 @@ function initGlobalEvents() {
       }
     }, 200);
   });
-  window.addEventListener('volna:logout', () => {
+  window.addEventListener('nothing:logout', () => {
     api.setToken('');
     location.reload();
   });

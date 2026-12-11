@@ -293,7 +293,7 @@ function callbackPage(title, message, ok = true) {
   </style></head><body><div class="card"><div class="dot">${ok ? '✓' : '!'}</div><h1>${escapeHtml(
     title
   )}</h1><p>${escapeHtml(message)}</p>
-  <p class="hint">Можно закрыть окно и вернуться в Volna.</p></div></body></html>`;
+  <p class="hint">Можно закрыть окно и вернуться в Nothing.</p></div></body></html>`;
 }
 
 function createIntegrationsRouter({ store, config }) {
@@ -452,7 +452,7 @@ async function completeIntegrationCallback({ store, config, req, res }) {
     res.send(
       callbackPage(
         'Аккаунт подключён',
-        `${provider.label}: ${profile.name || 'вход выполнен'}. Возвращайтесь в Volna — сервис уже доступен.`
+        `${provider.label}: ${profile.name || 'вход выполнен'}. Возвращайтесь в Nothing — сервис уже доступен.`
       )
     );
   } catch (err) {

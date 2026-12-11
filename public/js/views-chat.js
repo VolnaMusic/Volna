@@ -17,8 +17,8 @@ let replyTarget = null;
 let renderedMessages = [];
 let messageSearch = '';
 
-const PINNED_KEY = 'volna.chatPinned';
-const MUTED_KEY = 'volna.chatMuted';
+const PINNED_KEY = 'nothing.chatPinned';
+const MUTED_KEY = 'nothing.chatMuted';
 
 function loadIdSet(key) {
   try {
@@ -57,7 +57,7 @@ function avatar(user, size = '') {
 
 function dispatchUnread(totalUnread, friends) {
   window.dispatchEvent(
-    new CustomEvent('volna:chat-unread', {
+    new CustomEvent('nothing:chat-unread', {
       detail: { totalUnread: Number(totalUnread) || 0, users: friends || [] }
     })
   );
@@ -403,7 +403,7 @@ async function openProfile(userId, root) {
           <div><b>${stats.shared || 0}</b><span>РїСѓР±Р»РёРєР°С†РёР№</span></div>
         </div>
         ${(stats.topArtists || []).length ? `<div class="note">Р›СЋР±РёРјС‹Рµ РёСЃРїРѕР»РЅРёС‚РµР»Рё: ${stats.topArtists.map((a) => esc(a.name)).join(', ')}</div>` : ''}
-        ${profile.joinedAt ? `<div class="note">РќР° Volna СЃ ${esc(new Date(profile.joinedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }))}</div>` : ''}
+        ${profile.joinedAt ? `<div class="note">РќР° Nothing СЃ ${esc(new Date(profile.joinedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }))}</div>` : ''}
         <div class="modal__actions">${action}<button class="btn btn--sm btn--ghost" data-close>Р—Р°РєСЂС‹С‚СЊ</button></div>`,
       onMount(modalRoot, close) {
         modalRoot.querySelector('[data-profile-add]')?.addEventListener('click', async (event) => {

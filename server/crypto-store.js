@@ -5,10 +5,11 @@ const fs = require('fs');
 const path = require('path');
 
 const MAGIC = Buffer.from('VOLNAENC1', 'ascii');
-const KEY_NAME = '.volna-key';
+const KEY_NAME = '.nothing-key';
+const LEGACY_KEY_NAME = '.volna-key';
 
-function keyPathFor(dataDir) {
-  return path.join(dataDir, KEY_NAME);
+function keyPathFor(dataDir, name = KEY_NAME) {
+  return path.join(dataDir, name);
 }
 
 function ensureDataKey(dataDir) {
@@ -19,6 +20,21 @@ function ensureDataKey(dataDir) {
     if (existing.length === 32) return existing;
   } catch {
     // ключ ещё не создан
+  }
+  // Переносим ключ от прежней сборки Volna, не теряя доступ к её базам.
+  const legacyFile = keyPathFor(dataDir, LEGACY_KEY_NAME);
+  try {
+    const legacy = fs.readFileSync(legacyFile);
+    if (legacy.length === 32) {
+      try {
+        fs.renameSync(legacyFile, file);
+      } catch {
+        fs.writeFileSync(file, legacy, { mode: 0o600 });
+      }
+      return legacy;
+    }
+  } catch {
+    // старого ключа нет
   }
   const key = crypto.randomBytes(32);
   fs.writeFileSync(file, key, { mode: 0o600 });
@@ -59,4 +75,4 @@ function writeEncrypted(file, value, key) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { ensureDataKey, encryptJson, decryptJson, readEncrypted, writeEncrypted, KEY_NAME, MAGIC };
+module.exports = { ensureDataKey, encryptJson, decryptJson, readEncrypted, writeEncrypted, KEY_NAME, LEGACY_KEY_NAME, MAGIC };

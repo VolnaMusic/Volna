@@ -39,7 +39,7 @@ function feedItem(track, index) {
 function publishPicker(uploads, onPick) {
   openModal({
     title: 'Опубликовать трек',
-    sub: 'Выберите загрузку — она появится в общей ленте Volna',
+    sub: 'Выберите загрузку — она появится в общей ленте Nothing',
     onMount: (root, close) => {
       const list = root.querySelector('[data-publish-list]');
       if (!uploads.length) {
@@ -159,14 +159,14 @@ export async function renderFeed(root) {
     <div class="page-head">
       <div>
         <h1 class="page-title">Площадка</h1>
-        <div class="page-sub">Треки, которыми делятся пользователи Volna</div>
+        <div class="page-sub">Треки, которыми делятся пользователи Nothing</div>
       </div>
       <button class="btn btn--ghost" data-feed-refresh>${icon('refresh')} Обновить</button>
     </div>
     <div class="playlist-actions">
       <button class="btn btn--accent" data-feed-upload>${icon('upload')} Загрузить и опубликовать</button>
       <button class="btn btn--ghost" data-feed-publish>${icon('plus')} Опубликовать из загрузок</button>
-      <span class="dim" style="font-size:12px">Файлы сохраняются на сервере Volna и доступны всем пользователям</span>
+      <span class="dim" style="font-size:12px">Файлы сохраняются на сервере Nothing и доступны всем пользователям</span>
     </div>
     <div class="library-tools">
       <select class="queue-sort" data-feed-sort aria-label="Сортировка площадки">
@@ -246,11 +246,11 @@ export async function renderFeed(root) {
     if (!track) return;
     element.addEventListener('click', (event) => {
       if (event.target.closest('button')) return;
-      playTracks(tracks, index, { title: 'Площадка Volna', type: 'feed' });
+      playTracks(tracks, index, { title: 'Площадка Nothing', type: 'feed' });
     });
     element.querySelector('[data-feed-play]').addEventListener('click', (event) => {
       event.stopPropagation();
-      playTracks(tracks, index, { title: 'Площадка Volna', type: 'feed' });
+      playTracks(tracks, index, { title: 'Площадка Nothing', type: 'feed' });
     });
     element.querySelector('[data-feed-add]').addEventListener('click', (event) => {
       event.stopPropagation();

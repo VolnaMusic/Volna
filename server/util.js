@@ -38,7 +38,7 @@ async function cached(key, ttlMs, producer) {
 async function fetchStream(url, options = {}) {
   const net = electronNet();
   const headers = {
-    'user-agent': 'Volna/1.0 (+local music app)',
+    'user-agent': 'Nothing/1.1 (+local music app)',
     ...(options.headers || {})
   };
   const timeout = Number(options.timeout) || 0;
@@ -106,7 +106,7 @@ function electronNet() {
 async function fetchExternal(url, options = {}) {
   const net = electronNet();
   const headers = {
-    'user-agent': 'Volna/1.0 (+local music app)',
+    'user-agent': 'Nothing/1.1 (+local music app)',
     accept: 'application/json',
     ...(options.headers || {})
   };

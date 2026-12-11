@@ -198,7 +198,7 @@ function createLibraryRouter({ store, dataDir }) {
     const merged = {
       id: crypto.randomUUID(),
       name,
-      description: `Объединено из ${sources.length} плейлистов Volna`,
+      description: `Объединено из ${sources.length} плейлистов Nothing`,
       cover: '',
       tracks,
       createdAt: Date.now(),
@@ -284,7 +284,7 @@ function createLibraryRouter({ store, dataDir }) {
   router.get('/account/export', (req, res) => {
     const ud = store.userData(req.user.id);
     const payload = {
-      app: 'Volna',
+      app: 'Nothing',
       type: 'account-backup',
       version: 1,
       exportedAt: new Date().toISOString(),
@@ -306,7 +306,7 @@ function createLibraryRouter({ store, dataDir }) {
       stats: ud.stats || {}
     };
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="volna-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="nothing-backup-${new Date().toISOString().slice(0, 10)}.json"`);
     res.send(JSON.stringify(payload, null, 2));
   });
 

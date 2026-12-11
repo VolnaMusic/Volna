@@ -3,7 +3,7 @@
 const https = require('https');
 const { createProxyAgent, normalizeProxyUrl, requestText } = require('./proxy-agent');
 
-// Публичные списки прокси обновляются волонтёрами. Volna берёт отсюда только
+// Публичные списки прокси обновляются волонтёрами. Nothing берёт отсюда только
 // адрес host:port, проверяет его на конкретном сервисе и кэширует рабочий
 // вариант. Никакие пользовательские данные через такие прокси не идут —
 // только публичные запросы к музыкальным API.
@@ -75,7 +75,7 @@ function checkProxy(url, target, timeout = 4500) {
       {
         agent,
         ALPNProtocols: ['http/1.1'],
-        headers: { 'user-agent': 'Mozilla/5.0 (compatible; Volna/1.0)', accept: '*/*' },
+        headers: { 'user-agent': 'Mozilla/5.0 (compatible; Nothing/1.1)', accept: '*/*' },
         timeout
       },
       (res) => {

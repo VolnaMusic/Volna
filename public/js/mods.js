@@ -1,8 +1,8 @@
 import { applySettings, state, emit } from './state.js';
 import { toast } from './ui.js';
 
-const STORAGE_KEY = 'volna.mods';
-const STYLE_ID = 'volna-mod-styles';
+const STORAGE_KEY = 'nothing.mods';
+const STYLE_ID = 'nothing-mod-styles';
 
 function loadList() {
   try {
@@ -34,19 +34,21 @@ function cssId(id) {
 function normalizeMod(input) {
   const mod = input && typeof input === 'object' ? input : null;
   if (!mod) throw new Error('Файл мода повреждён');
-  if (mod.format !== 'volna-mod') throw new Error('Это не файл мода Volna (.vmod)');
+  const format = String(mod.format || '').toLowerCase();
+  // `volna-mod` — формат модов прежней сборки, оставлен для совместимости.
+  if (format !== 'volna-mod' && format !== 'nothing-mod') throw new Error('Это не файл мода Nothing (.vmod)');
   const id = String(mod.id || '').trim().replace(/[^a-z0-9._-]+/gi, '-').toLowerCase();
   if (!id) throw new Error('В моде нет id');
   const name = String(mod.name || id).trim().slice(0, 80);
   const version = String(mod.version || '1.0.0').trim().slice(0, 32);
-  const author = String(mod.author || 'Volna').trim().slice(0, 80);
+  const author = String(mod.author || 'Nothing').trim().slice(0, 80);
   const description = String(mod.description || '').trim().slice(0, 500);
   const css = typeof mod.css === 'string' ? mod.css.slice(0, 200000) : '';
   const theme = mod.theme && typeof mod.theme === 'object' ? mod.theme : null;
   const cursor = typeof mod.cursor === 'string' ? mod.cursor.slice(0, 20000) : '';
   const settings = mod.settings && typeof mod.settings === 'object' ? mod.settings : null;
   const features = mod.features && typeof mod.features === 'object' ? mod.features : {};
-  return { format: 'volna-mod', id, name, version, author, description, css, theme, cursor, settings, features, enabled: mod.enabled !== false };
+  return { format: 'nothing-mod', id, name, version, author, description, css, theme, cursor, settings, features, enabled: mod.enabled !== false };
 }
 
 export const mods = {
@@ -97,7 +99,7 @@ export const mods = {
       if (mod.css) chunks.push(`/* mod:${mod.id} */\n${mod.css}`);
       if (mod.cursor) {
         const safeCursor = String(mod.cursor).replace(/[\n\r;{}]/g, ' ').trim();
-        chunks.push(`/* mod:${mod.id}:cursor */\n:root { --volna-mod-cursor: ${safeCursor}; }\nbody, body * { cursor: var(--volna-mod-cursor), auto !important; }\na, button, [role="button"], input, select, textarea, label, summary, .card, .track { cursor: var(--volna-mod-cursor), pointer !important; }`);
+        chunks.push(`/* mod:${mod.id}:cursor */\n:root { --nothing-mod-cursor: ${safeCursor}; }\nbody, body * { cursor: var(--nothing-mod-cursor), auto !important; }\na, button, [role="button"], input, select, textarea, label, summary, .card, .track { cursor: var(--nothing-mod-cursor), pointer !important; }`);
       }
       if (mod.theme && mod.theme.vars && typeof mod.theme.vars === 'object') {
         const vars = Object.entries(mod.theme.vars)
@@ -132,6 +134,29 @@ export async function installModFile(file) {
   return result.mod;
 }
 
+export async function fetchModCatalog() {
+  const { api } = await import('./api.js');
+  const data = await api.request('/mods/catalog');
+  return data && Array.isArray(data.mods) ? data.mods : [];
+}
+
+export async function installCatalogMod(item) {
+  if (!item || !item.id) throw new Error('Мод не найден в каталоге');
+  const url = item.localUrl || item.remoteUrl;
+  if (!url) throw new Error('Файл мода недоступен');
+  // Моды обновляются чаще, чем истекает кэш статики, — всегда тянем свежий файл.
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Не удалось скачать мод (${response.status})`);
+  let raw;
+  try {
+    raw = await response.json();
+  } catch {
+    throw new Error('Каталог вернул повреждённый файл мода');
+  }
+  const result = mods.install(raw);
+  return result;
+}
+
 export function exportModFile(mod) {
   const blob = new Blob([JSON.stringify(mod, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -145,7 +170,7 @@ export function exportModFile(mod) {
 
 export function initMods() {
   mods.applyAll();
-  window.__volnaMods = {
+  const modApi = {
     hasFeature: (name) => mods.hasFeature(name),
     trackMenuItems(track) {
       if (!mods.hasFeature('download-track')) return [];
@@ -157,6 +182,9 @@ export function initMods() {
       }];
     }
   };
+  window.__nothingMods = modApi;
+  // Старое имя оставлено, чтобы не ломать моды, написанные для Volna.
+  window.__volnaMods = modApi;
 }
 
 async function downloadTrack(track) {

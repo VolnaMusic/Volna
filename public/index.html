@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#070709">
-  <meta name="description" content="Volna — музыка без границ: поиск треков по сервисам, персональная волна, умные подборки, плейлисты, загрузки и общение в одном плеере.">
-  <title>Volna — музыка без границ</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Nothing — музыка без границ: поиск треков по сервисам, персональная волна, умные подборки, плейлисты, статистика, моды и общение в одном плеере.">
+  <title>Nothing — музыка без границ</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/app.css?v=15">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/css/app.css?v=19">
+  <link rel="stylesheet" href="/css/nothing.css?v=5">
+  <script src="/js/legacy-storage.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#/home" data-skip-content>К основному содержимому</a>
@@ -29,7 +32,7 @@
           <button class="dot dot--min" data-win="min" tabindex="-1"></button>
           <button class="dot dot--max" data-win="max" tabindex="-1"></button>
         </div>
-        <div class="titlebar__brand"><span class="brand-mark"></span><span>volna</span></div>
+        <div class="titlebar__brand"><img class="brand-mark" src="/img/nothing-mark.svg" alt="" width="15" height="15"><span>nothing</span><span class="brand-dot">.</span></div>
       </div>
       <div class="titlebar__drag"></div>
       <div class="titlebar__right">
@@ -66,6 +69,6 @@
   <input type="file" id="fileInput" accept="audio/*" multiple hidden>
 
   <script src="/js/vendor/hls.min.js"></script>
-  <script type="module" src="/js/main.js?v=15"></script>
+  <script type="module" src="/js/main.js?v=19"></script>
 </body>
 </html>

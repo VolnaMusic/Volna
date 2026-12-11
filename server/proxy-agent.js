@@ -29,7 +29,7 @@ function createProxyAgent(url) {
     const parsed = new URL(value);
     const scheme = parsed.protocol.replace(/:$/, '');
     if (/^socks[45]h?$/i.test(scheme)) return new SocksProxyAgent(value);
-    // Все целевые адреса Volna — HTTPS, поэтому даже обычный http-прокси
+    // Все целевые адреса Nothing — HTTPS, поэтому даже обычный http-прокси
     // должен использовать CONNECT + TLS (иначе запрос уйдёт открытым текстом).
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return new HttpsProxyAgent(value);
   } catch {
@@ -56,7 +56,7 @@ function requestText(url, options = {}) {
         agent,
         // Явный ALPN обходит антибот-проверку Bandcamp при прямых запросах
         ALPNProtocols: ['http/1.1'],
-        headers: { 'user-agent': 'Volna/1.0', ...headers }
+        headers: { 'user-agent': 'Nothing/1.1', ...headers }
       },
       (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects < 4) {

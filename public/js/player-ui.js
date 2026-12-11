@@ -20,10 +20,14 @@ import {
 } from './state.js';
 import { player, SPEED_PRESETS, EQ_PRESETS } from './player.js';
 import { startTrackRadio } from './track-radio.js';
+import { createGlyphViz } from './visualizer.js';
 
 let speedPop = null;
 let eqPop = null;
 let modesPop = null;
+let barViz = null;
+let npViz = null;
+let compactMode = false;
 let nowPlayingOpen = false;
 let npSettingsOpen = false;
 let queueOpen = false;
@@ -40,8 +44,8 @@ let npLyricsKey = '';
 let npLyricsLines = [];
 let npLyricsIndex = -1;
 let npLyricsPlain = '';
-let showRemaining = localStorage.getItem('volna.showRemaining') === 'true';
-let npLyricsOffset = Number(localStorage.getItem('volna.lyricsOffset')) || 0;
+let showRemaining = localStorage.getItem('nothing.showRemaining') === 'true';
+let npLyricsOffset = Number(localStorage.getItem('nothing.lyricsOffset')) || 0;
 
 export function initPlayerUI() {
   const host = document.getElementById('player');
@@ -57,6 +61,7 @@ export function initPlayerUI() {
         <button class="icon-btn" data-p="next" title="Следующий">${icon('next')}</button>
         <button class="icon-btn" data-p="repeat" title="Повтор">${icon('repeat')}</button>
       </div>
+      <canvas class="glyph-viz glyph-viz--bar" id="plViz" aria-hidden="true"></canvas>
       <div class="player__seekrow">
         <span class="player__time" id="plNow">0:00</span>
         <div class="seek" id="plSeek" role="slider" aria-label="Позиция" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="seek__fill" id="plSeekFill"></div><div class="seek__thumb" id="plSeekThumb"></div></div>
@@ -74,6 +79,7 @@ export function initPlayerUI() {
         <div class="volume__slider"><input class="range" type="range" min="0" max="100" id="plVolume" aria-label="Громкость"></div>
       </div>
       <button class="icon-btn queue-btn" data-p="queue" title="Очередь">${icon('queue')}</button>
+      <button class="icon-btn" data-p="mini" title="Мини-плеер">${icon('pip')}</button>
       <button class="icon-btn" data-p="expand" title="Развернуть плеер">${icon('expand')}</button>
     </div>`;
 
@@ -89,6 +95,7 @@ export function initPlayerUI() {
       if (action === 'mute') player.toggleMute();
       if (action === 'queue') toggleQueue();
       if (action === 'sleep') openSleepMenu(button);
+      if (action === 'mini') toggleMiniPlayer();
       if (action === 'expand') openNowPlaying();
     });
   });
@@ -135,7 +142,7 @@ export function initPlayerUI() {
     durationLabel.title = 'Показать оставшееся время';
     durationLabel.addEventListener('click', () => {
       showRemaining = !showRemaining;
-      localStorage.setItem('volna.showRemaining', String(showRemaining));
+      localStorage.setItem('nothing.showRemaining', String(showRemaining));
       refreshTime();
     });
   }
@@ -216,6 +223,7 @@ export function initPlayerUI() {
   refreshSleepButtons();
   player.syncAudioSettings(state.settings);
   refreshAudioButtons();
+  initBarVisualizer();
 
   // Settings can be changed from the settings view without reloading the app.
   const syncSettings = () => {
@@ -225,9 +233,12 @@ export function initPlayerUI() {
       else if (state.settings.karaoke === true && !karaokeOpen && player.current) toggleKaraoke(true);
     }
     refreshAudioButtons();
+    if (barViz) barViz.refresh();
+    if (npViz) npViz.refresh();
     if (nowPlayingOpen) paintNowPlayingSettings();
   };
   on('settings', syncSettings);
+  on('mods-applied', syncSettings);
   window.addEventListener('focus', syncSettings);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) syncSettings();
@@ -255,6 +266,36 @@ export function initPlayerUI() {
   });
 }
 
+function initBarVisualizer() {
+  if (barViz) return;
+  const canvas = document.getElementById('plViz');
+  if (!canvas) return;
+  barViz = createGlyphViz(canvas, { cols: 48, rows: 3 });
+  if (barViz) barViz.start();
+}
+
+export function setCompactMode(force) {
+  compactMode = typeof force === 'boolean' ? force : !compactMode;
+  document.body.classList.toggle('compact-player', compactMode);
+  if (window.desktop && typeof window.desktop.setCompact === 'function') {
+    window.desktop.setCompact(compactMode);
+  }
+  const button = document.querySelector('[data-p="mini"]');
+  if (button) {
+    button.classList.toggle('is-on', compactMode);
+    button.title = compactMode ? 'Вернуться в окно' : 'Мини-плеер';
+  }
+  if (compactMode) {
+    if (nowPlayingOpen) closeNowPlaying();
+    if (queueOpen) toggleQueue(false);
+  }
+  if (barViz) barViz.refresh();
+}
+
+export function toggleMiniPlayer(force) {
+  setCompactMode(force);
+}
+
 function refreshTrack() {
   const host = document.getElementById('plTrack');
   if (!host) return;
@@ -267,7 +308,7 @@ function refreshTrack() {
         <div class="player__artist">Выберите трек, включите волну или загрузите файл</div>
       </div>
     </div>`;
-    document.title = 'Volna — музыка без границ';
+    document.title = 'Nothing — музыка без границ';
     return;
   }
   const liked = isLiked(track);
@@ -287,7 +328,7 @@ function refreshTrack() {
     if (likedNow) toast('Добавлено в любимые', 'success');
   });
   host.querySelector('[data-pl-add]').addEventListener('click', () => openAddToPlaylist(track));
-  document.title = `${track.title} · ${track.artist} — Volna`;
+  document.title = `${track.title} · ${track.artist} — Nothing`;
   if (state.settings.coverBackground !== false) {
     state.coverUrl = api.cover(track);
     updateBackdrop();
@@ -302,7 +343,7 @@ function refreshState() {
   const queueButton = document.querySelector('[data-p="queue"]');
   if (queueButton) {
     queueButton.classList.toggle('is-on', queueOpen);
-    queueButton.dataset.count = String(player.queue.length);
+    queueButton.dataset.count = player.queue.length > 99 ? '99+' : String(player.queue.length);
     queueButton.title = player.queue.length ? `Очередь: ${player.queue.length}` : 'Очередь';
   }
   syncRows();
@@ -1000,7 +1041,7 @@ function saveQueueAsPlaylist(tracks) {
         }
         button.disabled = true;
         try {
-          const created = await api.createPlaylist(name, 'Очередь воспроизведения Volna');
+          const created = await api.createPlaylist(name, 'Очередь воспроизведения Nothing');
           const id = created && created.playlist && created.playlist.id;
           if (!id) throw new Error('Сервер не вернул плейлист');
           let added = 0;
@@ -1052,6 +1093,10 @@ export function closeNowPlaying() {
   npLyricsKey = '';
   npLyricsLines = [];
   npLyricsIndex = -1;
+  if (npViz) {
+    npViz.destroy();
+    npViz = null;
+  }
   const overlay = document.getElementById('nowPlaying');
   if (overlay) overlay.hidden = true;
 }
@@ -1169,6 +1214,7 @@ function renderNowPlaying() {
         <div class="now-playing__title">${esc(track.title)}</div>
         <div class="now-playing__artist">${esc(track.artist)}</div>
         <div class="now-playing__album">${esc(track.album || '')} ${track.source ? `· ${esc(sourceName(track))}` : ''}</div>
+        <canvas class="glyph-viz glyph-viz--np" id="npViz" aria-hidden="true"></canvas>
         <div class="now-playing__seek">
           <div class="seek" id="npSeek" role="slider" aria-label="Позиция трека" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="seek__fill" id="npFill"></div><div class="seek__thumb" id="npThumb"></div></div>
           <div class="now-playing__times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
@@ -1256,6 +1302,15 @@ function renderNowPlaying() {
   renderNowPlayingQueue();
   refreshNowPlayingTime();
   refreshAudioButtons();
+  if (npViz) {
+    npViz.destroy();
+    npViz = null;
+  }
+  const npCanvas = overlay.querySelector('#npViz');
+  if (npCanvas) {
+    npViz = createGlyphViz(npCanvas, { cols: 72, rows: 6 });
+    if (npViz) npViz.start();
+  }
   loadNowPlayingLyrics();
 }
 
@@ -1567,7 +1622,7 @@ async function loadNowPlayingLyrics(force = false) {
 
 function shiftLyrics(delta) {
   npLyricsOffset = Math.max(-10, Math.min(10, Math.round((npLyricsOffset + delta) * 10) / 10));
-  localStorage.setItem('volna.lyricsOffset', String(npLyricsOffset));
+  localStorage.setItem('nothing.lyricsOffset', String(npLyricsOffset));
   npLyricsIndex = -1;
   karaokeIndex = -1;
   refreshNowPlayingLyrics();
@@ -1609,7 +1664,7 @@ function toggleKaraoke(force) {
   karaokeOpen = next;
   try {
     if (state.settings) state.settings.karaoke = karaokeOpen;
-    localStorage.setItem('volna.karaoke', String(karaokeOpen));
+    localStorage.setItem('nothing.karaoke', String(karaokeOpen));
   } catch {
     // локальная настройка необязательна
   }

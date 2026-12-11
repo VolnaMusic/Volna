@@ -2,7 +2,7 @@
 
 const { app, BrowserWindow } = require('electron');
 
-const BASE = process.env.VOLNA_SMOKE_URL || 'http://127.0.0.1:45871';
+const BASE = process.env.NOTHING_SMOKE_URL || process.env.VOLNA_SMOKE_URL || 'http://127.0.0.1:45871';
 const errors = [];
 let stage = 'boot';
 
@@ -85,7 +85,7 @@ async function run() {
     });
     const data = await res.json();
     if (!data.token) return { ok: false, data };
-    localStorage.setItem('volna.token', data.token);
+    localStorage.setItem('nothing.token', data.token);
     return { ok: true, login };
   })()`);
   log('register', JSON.stringify(reg));
@@ -247,7 +247,7 @@ async function run() {
   stage = 'chat-actions';
   const chatActions = await win.webContents.executeJavaScript(`(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const token1 = localStorage.getItem('volna.token');
+    const token1 = localStorage.getItem('nothing.token');
     const headers = (token) => ({ 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) });
     const json = (url, options = {}) => fetch(url, options).then((r) => r.json());
     const post = (url, token, body) => json(url, { method: 'POST', headers: headers(token), body: JSON.stringify(body || {}) });
@@ -347,7 +347,7 @@ async function run() {
     bodyText: (document.getElementById('searchBody') || {}).innerText ? document.getElementById('searchBody').innerText.slice(0, 220) : '',
     chips: document.querySelectorAll('#sourceChips .chip').length,
     inputValue: (document.getElementById('searchInput') || {}).value || '',
-    history: JSON.parse(localStorage.getItem('volna.searchHistory') || '[]').slice(0, 5),
+    history: JSON.parse(localStorage.getItem('nothing.searchHistory') || '[]').slice(0, 5),
     filters: document.querySelectorAll('[data-result-source]').length,
     sort: Boolean(document.querySelector('[data-result-sort]')),
     explicit: Boolean(document.querySelector('[data-result-explicit]'))
@@ -367,7 +367,7 @@ async function run() {
       await new Promise((r) => setTimeout(r, 700));
     }
     const p = document.querySelector('.player__title');
-    const saved = JSON.parse(localStorage.getItem('volna.queue') || 'null');
+    const saved = JSON.parse(localStorage.getItem('nothing.queue') || 'null');
     return { ok: true, title: p ? p.textContent : '', hasExpand: Boolean(document.querySelector('[data-p=expand]')), queueSaved: Boolean(saved && saved.tracks && saved.tracks.length), liked: Boolean(document.querySelector('[data-pl-like].liked')) };
   })()`);
   log('playback', JSON.stringify(played));

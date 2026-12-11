@@ -1,0 +1,29 @@
+{
+  "format": "nothing-mod",
+  "version": "1.0.0",
+  "author": "Nothing",
+  "features": {},
+  "id": "frost",
+  "name": "Frost",
+  "description": "Ледяное стекло: голубые блики, усиленное размытие и морозная сетка. Холодный вариант Nothing OS.",
+  "theme": {
+    "vars": {
+      "--accent": "#7cc7ff",
+      "--accent-2": "#d8f1ff",
+      "--accent-rgb": "124,199,255",
+      "--accent-ink": "#04121c",
+      "--bg": "#040a10",
+      "--bg-2": "#071018",
+      "--text": "#eaf7ff",
+      "--muted": "#9fbfd1",
+      "--dim": "#648194",
+      "--line": "rgba(180,225,255,.12)",
+      "--line-strong": "rgba(180,225,255,.26)",
+      "--panel-alpha": "0.5",
+      "--blur": "30px",
+      "--nothing-red": "#7cc7ff",
+      "--nothing-grid": "rgba(180,225,255,.13)"
+    }
+  },
+  "css": "body.mod-theme-frost { background: #040a10 !important; }\nbody.mod-theme-frost .backdrop__image { background: radial-gradient(900px 620px at 15% -10%, rgba(124,199,255,.24), transparent 60%), radial-gradient(760px 540px at 90% 0%, rgba(160,255,240,.12), transparent 62%), linear-gradient(170deg,#06121b,#03070b) !important; }\nbody.mod-theme-frost .backdrop::before { background-image: radial-gradient(circle, rgba(180,225,255,.16) 1px, transparent 1.4px) !important; background-size: 20px 20px !important; }\nbody.mod-theme-frost .backdrop::after { background: radial-gradient(circle, rgba(124,199,255,.3), transparent 62%) !important; }\nbody.mod-theme-frost .titlebar, body.mod-theme-frost .sidebar { background: rgba(8,18,27,.55) !important; backdrop-filter: blur(30px) saturate(130%) !important; border-color: rgba(180,225,255,.14) !important; }\nbody.mod-theme-frost .player { background: rgba(8,18,27,.62) !important; backdrop-filter: blur(30px) saturate(130%) !important; border-top-color: rgba(180,225,255,.16) !important; }\nbody.mod-theme-frost .card__art, body.mod-theme-frost .panel, body.mod-theme-frost .settings-section, body.mod-theme-frost .stat-block, body.mod-theme-frost .mod-card { background: rgba(160,220,255,.055) !important; border-color: rgba(180,225,255,.16) !important; backdrop-filter: blur(18px) !important; }\nbody.mod-theme-frost .btn--accent, body.mod-theme-frost .upload-btn { background: #7cc7ff !important; color: #04121c !important; box-shadow: 0 12px 34px rgba(124,199,255,.28) !important; }\nbody.mod-theme-frost .nav-item.is-active { background: rgba(180,225,255,.92) !important; color: #04121c !important; }\nbody.mod-theme-frost .nav-item.is-active::before { background: #7cc7ff !important; }\nbody.mod-theme-frost .stat-dot.is-on { background: #9fe0ff !important; }\nbody.mod-theme-frost .stat-hero__card--accent { background: linear-gradient(140deg,#7cc7ff,#2a6a99) !important; color: #04121c !important; }\nbody.mod-theme-frost .player__play { background: #d8f1ff !important; color: #04121c !important; }"
+}

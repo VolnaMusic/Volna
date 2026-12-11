@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { player } from './player.js';
 import { confirmDialog, esc, icon, openModal, toast } from './ui.js';
 import { applySettings, emit, fontList, state, themeList } from './state.js';
-import { mods, installModFile, exportModFile } from './mods.js';
+import { mods, installModFile, exportModFile, fetchModCatalog, installCatalogMod } from './mods.js';
 
 const THEMES = themeList();
 const FONTS = fontList();
@@ -39,13 +39,14 @@ const TOKEN_FIELDS = [
 ];
 
 const THEME_LABELS = {
+  nothing: 'Nothing OS',
   crimson: 'Малиновый', violet: 'Фиолетовый', emerald: 'Изумруд', amber: 'Янтарь',
   ocean: 'Океан', mono: 'Монохром', sunset: 'Закат', neon: 'Неон', rose: 'Розовый',
   ice: 'Лёд', cocoa: 'Какао', aurora: 'Аврора', cyber: 'Кибер', ultraviolet: 'Ультрафиолет',
   konata: 'Коната', miyuki: 'Миюки', tsukasa: 'Цукаса', kagami: 'Кагами'
 };
 
-const FONT_LABELS = { system: 'Системный', mono: 'Моно', grotesk: 'Гротеск' };
+const FONT_LABELS = { nothing: 'Nothing (Doto)', system: 'Системный', mono: 'Моно', grotesk: 'Гротеск' };
 const EQ_PRESETS = { flat: 'Без эффекта', bass: 'Басы', vocal: 'Вокал', night: 'Ночной' };
 const NUMERIC_SETTINGS = new Set(['blur', 'panelOpacity', 'reverbAmount', 'karaokeFontSize', 'fontScale', 'seekStep', 'volumeStep']);
 
@@ -63,7 +64,7 @@ function downloadText(content, type, filename) {
 
 function loadSources() {
   try {
-    const stored = JSON.parse(localStorage.getItem('volna.sources') || 'null');
+    const stored = JSON.parse(localStorage.getItem('nothing.sources') || 'null');
     if (Array.isArray(stored) && stored.length) return stored.filter((id) => SOURCE_NAMES[id]);
   } catch {
     // повреждённое значение игнорируем
@@ -72,7 +73,7 @@ function loadSources() {
 }
 
 function saveSources(next) {
-  localStorage.setItem('volna.sources', JSON.stringify(next));
+  localStorage.setItem('nothing.sources', JSON.stringify(next));
   emit('sources', next);
 }
 
@@ -144,7 +145,7 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('palette')} Оформление</h2>
-        <p class="muted">Стеклянные панели, мягкое свечение и анимированный фон. Аниме-темы «Коната», «Миюки», «Цукаса» и «Кагами» добавляют талисман на главной.</p>
+        <p class="muted">По умолчанию — Nothing OS: чёрные поверхности, точечная графика и красный акцент. Темы меняют палитру и настроение, а аниме-темы «Коната», «Миюки», «Цукаса» и «Кагами» добавляют талисман на главной.</p>
         <div class="theme-grid">${Object.keys(THEMES).map((id) => `<button class="theme-card ${s.theme === id ? 'active' : ''}" data-theme="${esc(id)}"><span class="theme-dot" style="--theme-accent:${esc(THEMES[id].accent)};--theme-accent2:${esc(THEMES[id].accent2)}"></span><span>${esc(THEME_LABELS[id] || id)}</span></button>`).join('')}</div>
         <div class="settings-row"><label>Шрифт</label><select data-setting="font">${Object.keys(FONTS).map((id) => `<option value="${esc(id)}" ${s.font === id ? 'selected' : ''}>${esc(FONT_LABELS[id] || id)}</option>`).join('')}</select></div>
         <div class="settings-row"><label>Фон</label><select data-background-mode>${modes.map(([id, label]) => `<option value="${esc(id)}" ${backgroundMode(s) === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
@@ -169,6 +170,9 @@ export function renderSettings(container) {
         <div class="settings-row"><label>Глубина реверба</label><input type="range" data-setting="reverbAmount" min="0" max="0.6" step="0.01" value="${esc(String(Number(s.reverbAmount) || 0.24))}" /></div>
         <div class="settings-row"><label>Моно-звук</label><input type="checkbox" data-setting="mono" ${s.mono ? 'checked' : ''} /></div>
         <div class="settings-row"><label>Радио после очереди</label><input type="checkbox" data-setting="autoplayRadio" ${s.autoplayRadio ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Кроссфейд между треками</label><select data-setting="crossfade">${[0, 2, 4, 6, 8, 12].map((value) => `<option value="${value}" ${Number(s.crossfade) === value ? 'selected' : ''}>${value ? `${value} сек` : 'Выключен'}</option>`).join('')}</select></div>
+        <div class="settings-row"><label>Глиф-визуализатор</label><input type="checkbox" data-setting="visualizer" ${s.visualizer !== false ? 'checked' : ''} /></div>
+        <div class="settings-row"><label>Мини-плеер</label><button class="btn btn--sm btn--ghost" data-mini-player>${icon('pip')} Открыть мини-плеер</button></div>
         <div class="settings-row"><label>Размер караоке-текста</label><input type="range" data-setting="karaokeFontSize" min="16" max="40" step="1" value="${esc(String(Number(s.karaokeFontSize) || 22))}" /></div>
         <div class="settings-row"><label>Шаг перемотки</label><select data-setting="seekStep">${[5, 10, 15, 30].map((value) => `<option value="${value}" ${Number(s.seekStep) === value ? 'selected' : ''}>${value} сек</option>`).join('')}</select></div>
         <div class="settings-row"><label>Шаг громкости</label><select data-setting="volumeStep">${[[0.02, '2%'], [0.05, '5%'], [0.1, '10%']].map(([value, label]) => `<option value="${value}" ${Number(s.volumeStep) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
@@ -218,25 +222,30 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section" id="modsSection">
         <h2 class="settings-title">${icon('puzzle')} Моды</h2>
-        <p class="muted">Моды Volna используют формат <code>.vmod</code>. Они могут менять оформление (темы, курсор, стили) и включать безопасные функции. JavaScript из модов не выполняется.</p>
+        <p class="muted">Моды Nothing используют формат <code>.vmod</code>. Они меняют оформление (темы, курсор, стили) и включают безопасные функции. JavaScript из модов не выполняется.</p>
         <div class="settings-actions">
           <label class="btn btn--sm" style="cursor:pointer">
             ${icon('plus')} Установить .vmod
             <input type="file" accept=".vmod,application/json" data-mod-install hidden>
           </label>
-          <a class="btn btn--sm btn--ghost" href="https://volnamusic.github.io/Volna/#mods" target="_blank" rel="noopener">${icon('external')} Каталог модов</a>
+          <a class="btn btn--sm btn--ghost" href="https://nothingii.github.io/Nothing/#mods" target="_blank" rel="noopener">${icon('external')} Каталог на сайте</a>
         </div>
         <div class="mods-list" data-mods-list></div>
+        <div class="settings-subhead">
+          <span>${icon('grid')} Каталог модов</span>
+          <span class="muted" data-mods-count></span>
+        </div>
+        <div class="mod-catalog" data-mods-catalog><p class="muted" style="padding:8px 0">Загрузка каталога…</p></div>
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('info')} О приложении</h2>
-        <p class="muted">Volna 1.0.9 · Electron · Windows и Linux</p>
+        <p class="muted">Nothing 1.1.0 · Electron · Windows и Linux</p>
         <div class="settings-actions">
           <button class="btn btn--sm btn--ghost" data-whats-new>${icon('sparkles')} Что нового</button>
           <button class="btn btn--sm btn--ghost" data-open-github>${icon('external')} GitHub</button>
         </div>
       </section>
-      <p class="muted version-line">Volna 1.0.9</p>
+      <p class="muted version-line">Nothing 1.1.0</p>
     </div>`;
 
   container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {
@@ -282,7 +291,7 @@ export function renderSettings(container) {
       backup.disabled = true;
       try {
         const text = await api.exportAccount();
-        downloadText(text, 'application/json;charset=utf-8', `volna-backup-${new Date().toISOString().slice(0, 10)}.json`);
+        downloadText(text, 'application/json;charset=utf-8', `nothing-backup-${new Date().toISOString().slice(0, 10)}.json`);
         toast('Резервная копия сохранена', 'success');
       } catch (err) {
         toast(err.message || 'Не удалось создать резервную копию', 'error');
@@ -316,7 +325,7 @@ export function renderSettings(container) {
     });
   }
   const githubButton = container.querySelector('[data-open-github]');
-  if (githubButton) githubButton.addEventListener('click', () => openExternalUrl('https://github.com/VolnaMusic/Volna'));
+  if (githubButton) githubButton.addEventListener('click', () => openExternalUrl('https://github.com/nothingii/Nothing'));
 
   const resetAppearance = container.querySelector('[data-reset-appearance]');
   if (resetAppearance) {
@@ -328,7 +337,7 @@ export function renderSettings(container) {
         danger: false
       });
       if (!ok) return;
-      commitSettings({ theme: 'konata', accentColor: '', density: 'comfortable', fontScale: 1, blur: 26, panelOpacity: 0.56 });
+      commitSettings({ theme: 'nothing', font: 'nothing', accentColor: '', density: 'comfortable', fontScale: 1, blur: 0, panelOpacity: 0.72, coverBackground: false, amoled: true });
       toast('Оформление сброшено', 'success');
       renderSettings(container);
     });
@@ -336,6 +345,12 @@ export function renderSettings(container) {
 
   loadAccounts(container.querySelector('.account-list'));
   loadTokens(container.querySelector('.token-grid'));
+
+  const miniButton = container.querySelector('[data-mini-player]');
+  if (miniButton) miniButton.addEventListener('click', async () => {
+    const { setCompactMode } = await import('./player-ui.js');
+    setCompactMode(true);
+  });
 
   const saveButton = container.querySelector('[data-save-integrations]');
   if (saveButton) saveButton.addEventListener('click', async () => {
@@ -374,7 +389,7 @@ function bindModsSection(container) {
     if (!listHost) return;
     const items = mods.list || [];
     if (!items.length) {
-      listHost.innerHTML = '<p class="muted" style="padding:8px 0">Моды не установлены. Скачайте .vmod с сайта Volna или установите файл.</p>';
+      listHost.innerHTML = '<p class="muted" style="padding:8px 0">Моды не установлены. Скачайте .vmod с сайта Nothing или установите файл.</p>';
       return;
     }
     listHost.innerHTML = items.map((m) => `
@@ -382,7 +397,7 @@ function bindModsSection(container) {
         <div class="mod-row__meta">
           <div class="mod-row__name">${esc(m.name)} <span class="muted">v${esc(m.version || '1.0.0')}</span></div>
           <div class="mod-row__desc">${esc(m.description || '')}</div>
-          <div class="mod-row__author muted">${esc(m.author || 'Volna')}${m.features && m.features['download-track'] ? ' · функция: скачать трек' : ''}${m.theme ? ' · тема' : ''}${m.cursor ? ' · курсор' : ''}</div>
+          <div class="mod-row__author muted">${esc(m.author || 'Nothing')}${m.features && m.features['download-track'] ? ' · функция: скачать трек' : ''}${m.theme ? ' · тема' : ''}${m.cursor ? ' · курсор' : ''}</div>
         </div>
         <div class="mod-row__actions">
           <label class="mod-switch"><input type="checkbox" data-mod-toggle="${esc(m.id)}" ${m.enabled ? 'checked' : ''}><span></span></label>
@@ -412,11 +427,83 @@ function bindModsSection(container) {
     try {
       await installModFile(file);
       render();
+      paintCatalog(catalogItems);
     } catch (err) {
       toast(err.message || 'Не удалось установить мод', 'error');
     }
   });
+
+  const catalogHost = container.querySelector('[data-mods-catalog]');
+  const countHost = container.querySelector('[data-mods-count]');
+  let catalogItems = [];
+
+  const kindOf = (item) => {
+    const known = {
+      'custom-cursor': 'cursor',
+      'download-track': 'feature',
+      'big-cover': 'style',
+      'dense': 'style',
+      'dot-display': 'style'
+    };
+    const type = String(item.type || known[item.id] || '').toLowerCase();
+    if (type === 'cursor' || item.cursor) return { label: 'Курсор', icon: 'cursor' };
+    if (type === 'feature' || (item.features && Object.keys(item.features).length)) return { label: 'Функция', icon: 'bolt' };
+    if (type === 'style') return { label: 'Стиль', icon: 'grid' };
+    return { label: 'Тема', icon: 'palette' };
+  };
+
+  const paintCatalog = (items) => {
+    catalogItems = Array.isArray(items) ? items : [];
+    if (!catalogHost) return;
+    if (countHost) countHost.textContent = catalogItems.length ? `${catalogItems.length} в каталоге` : '';
+    if (!catalogItems.length) {
+      catalogHost.innerHTML = '<p class="muted" style="padding:8px 0">Каталог недоступен — проверьте подключение к сети.</p>';
+      return;
+    }
+    catalogHost.innerHTML = catalogItems.map((item) => {
+      const installed = mods.get(item.id);
+      const kind = kindOf(item);
+      return `<article class="mod-card${installed ? ' is-installed' : ''}" data-catalog-card="${esc(item.id)}">
+        <div class="mod-card__top">
+          <span class="mod-card__icon">${icon(kind.icon)}</span>
+          <div class="mod-card__head">
+            <div class="mod-card__name">${esc(item.name || item.id)}</div>
+            <div class="mod-card__meta">${esc(item.author || 'Nothing')} · ${kind.label} · v${esc(item.version || '1.0.0')}</div>
+          </div>
+          ${installed ? `<span class="mod-card__badge">${icon('check')}</span>` : ''}
+        </div>
+        <p class="mod-card__desc">${esc(item.description || '')}</p>
+        <div class="mod-card__foot">
+          <button class="btn btn--sm ${installed ? 'btn--ghost' : ''}" data-catalog-install="${esc(item.id)}">${installed ? 'Обновить' : 'Установить'}</button>
+          ${installed ? '<span class="mod-card__state">установлен</span>' : ''}
+        </div>
+      </article>`;
+    }).join('');
+    catalogHost.querySelectorAll('[data-catalog-install]').forEach((button) => button.addEventListener('click', async () => {
+      const item = catalogItems.find((entry) => entry.id === button.dataset.catalogInstall);
+      if (!item) return;
+      button.disabled = true;
+      const previous = button.textContent;
+      button.textContent = 'Установка…';
+      try {
+        const result = await installCatalogMod(item);
+        toast(result.updated ? `Мод обновлён: ${result.mod.name}` : `Мод установлен: ${result.mod.name}`, 'success');
+        render();
+        paintCatalog(catalogItems);
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = previous;
+        toast(err.message || 'Не удалось установить мод', 'error');
+      }
+    }));
+  };
+
   render();
+  if (catalogHost) {
+    fetchModCatalog()
+      .then((items) => paintCatalog(items))
+      .catch(() => paintCatalog([]));
+  }
 }
 
 function openExternalUrl(url) {

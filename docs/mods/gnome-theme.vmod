@@ -1,9 +1,9 @@
 {
-  "format": "volna-mod",
+  "format": "nothing-mod",
   "id": "gnome-theme",
   "name": "GNOME (Adwaita Dark)",
   "version": "1.0.0",
-  "author": "Volna",
+  "author": "Nothing",
   "description": "Тема в стиле Linux GNOME / Adwaita Dark: тёмно-серые поверхности, синий акцент и спокойные скругления.",
   "theme": {
     "vars": {

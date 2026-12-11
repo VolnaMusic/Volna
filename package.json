@@ -1,13 +1,13 @@
 {
-  "name": "volna-music",
-  "version": "1.0.9",
+  "name": "nothing-music",
+  "version": "1.1.0",
   "private": true,
-  "description": "Volna — музыкальная площадка с поиском по сервисам, своей волной и плеером",
+  "description": "Nothing — музыкальная площадка с поиском по сервисам, своей волной и плеером",
   "author": {
-    "name": "Volna",
-    "email": "support@volna.app"
+    "name": "Nothing",
+    "email": "nothingii@users.noreply.github.com"
   },
-  "homepage": "https://volna.app",
+  "homepage": "https://nothingii.github.io/Nothing/",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -30,9 +30,9 @@
     "electron-builder": "25.1.8"
   },
   "build": {
-    "appId": "app.volna.music",
-    "productName": "Volna",
-    "copyright": "Volna",
+    "appId": "app.nothing.music",
+    "productName": "Nothing",
+    "copyright": "Nothing",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -78,7 +78,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "Volna-${version}-${arch}.${ext}"
+      "artifactName": "Nothing-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -86,12 +86,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Volna",
-      "artifactName": "Volna-Setup-${version}.${ext}",
+      "shortcutName": "Nothing",
+      "artifactName": "Nothing-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false
     },
     "portable": {
-      "artifactName": "Volna-Portable-${version}.${ext}"
+      "artifactName": "Nothing-Portable-${version}.${ext}"
     },
     "linux": {
       "target": [
@@ -100,14 +100,14 @@
       ],
       "icon": "build/icon.png",
       "category": "Audio",
-      "maintainer": "Volna <support@volna.app>",
-      "artifactName": "Volna-${version}-${arch}.${ext}"
+      "maintainer": "Nothing <nothingii@users.noreply.github.com>",
+      "artifactName": "Nothing-${version}-${arch}.${ext}"
     },
     "publish": [
       {
         "provider": "github",
-        "owner": "VolnaMusic",
-        "repo": "Volna",
+        "owner": "nothingii",
+        "repo": "Nothing",
         "releaseType": "release"
       }
     ]

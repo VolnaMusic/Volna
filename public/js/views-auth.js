@@ -69,8 +69,8 @@ export function renderAuth(host, { config, onSuccess }) {
   host.innerHTML = `<div class="auth__bg"></div><div class="auth__noise"></div>
     <div class="auth__inner">
       <div class="auth__promo">
-        <div class="auth__logo"><span class="brand-mark"></span>volna</div>
-        <h1>Музыка<span>без границ.</span></h1>
+        <div class="auth__logo"><span class="brand-mark"></span>nothing</div>
+        <h1>Музыка<span>ничего лишнего.</span></h1>
         <p>Один плеер для Deezer, Apple Music, Bandcamp, Яндекс Музыки, Spotify, YouTube Music, VK и ваших локальных файлов. Персональная волна, плейлисты и красивый звук.</p>
         <div class="auth__features">
           <div class="auth__feature">${icon('layers')} Все музыкальные сервисы в одном месте</div>
@@ -113,7 +113,7 @@ export function renderAuth(host, { config, onSuccess }) {
             ${yandexIcon()} ${config && config.yandex ? 'Продолжить через Яндекс ID' : 'Яндекс ID не настроен'}
           </button>
         </div>
-        <div class="auth-legal">Продолжая, вы соглашаетесь с тем, что приложение хранит ваши плейлисты и настройки локально. Volna не связана с музыкальными сервисами.</div>
+        <div class="auth-legal">Продолжая, вы соглашаетесь с тем, что приложение хранит ваши плейлисты и настройки локально. Nothing не связано с музыкальными сервисами.</div>
         ${
           config && (config.redirectUri || config.githubRedirectUri || config.yandexRedirectUri)
             ? `<div class="note" style="margin-top:10px;text-align:center">${[

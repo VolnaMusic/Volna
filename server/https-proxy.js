@@ -7,7 +7,7 @@ const https = require('https');
 /**
  * Локальный HTTPS-прокси для OAuth-провайдеров, которые требуют https
  * (например VK). Принимает https://localhost:<port> и передаёт запросы
- * на основной HTTP-сервер Volna.
+ * на основной HTTP-сервер Nothing.
  */
 function startHttpsProxy({ port = 45872, targetPort = 45871, pfxPath, passphrase = 'volna' } = {}) {
   if (!pfxPath || !fs.existsSync(pfxPath)) {
@@ -30,7 +30,7 @@ function startHttpsProxy({ port = 45872, targetPort = 45871, pfxPath, passphrase
     );
     upstream.on('error', () => {
       if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-      res.end('Volna HTTPS proxy: основной сервер недоступен');
+      res.end('Nothing HTTPS proxy: основной сервер недоступен');
     });
     req.pipe(upstream);
   });

@@ -98,17 +98,17 @@ function safeMessage(value, max = 200) {
   return String(value == null ? '' : value).replace(/[<>&]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-function page(title, message, accent = '#e11d48') {
+function page(title, message, accent = '#d71921') {
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${title}</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <style>
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0c;color:#f4f4f5;font-family:"Segoe UI",system-ui,sans-serif;padding:24px}
     .card{max-width:460px;width:100%;background:rgba(24,24,27,.7);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:40px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
-    .dot{width:54px;height:54px;border-radius:16px;margin:0 auto 22px;background:linear-gradient(135deg,${accent},#7c3aed)}
+    .dot{width:56px;height:56px;border-radius:16px;margin:0 auto 22px;border:1px solid rgba(255,255,255,.16);background-color:${accent};background-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,.55) 1.7px,transparent 2px);background-size:8px 8px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
     h1{font-size:22px;margin:0 0 12px;letter-spacing:-.02em}p{color:#a1a1aa;line-height:1.6;margin:0;font-size:14px}
     .hint{margin-top:24px;font-size:12px;color:#71717a}
   </style></head><body><div class="card"><div class="dot"></div><h1>${title}</h1><p>${message}</p>
-  <p class="hint">Окно можно закрыть и вернуться в Volna.</p></div></body></html>`;
+  <p class="hint">Окно можно закрыть и вернуться в Nothing.</p></div></body></html>`;
 }
 
 function createAuthRouter({ store, config }) {
@@ -305,7 +305,7 @@ function createAuthRouter({ store, config }) {
       res.send(
         page(
           'Вход выполнен',
-          'Volna распознала ваш аккаунт Google. Возвращайтесь в приложение — всё готово.'
+          'Nothing распознала ваш аккаунт Google. Возвращайтесь в приложение — всё готово.'
         )
       );
     } catch (err) {
@@ -354,7 +354,7 @@ function createAuthRouter({ store, config }) {
         headers: {
           accept: 'application/json',
           'content-type': 'application/x-www-form-urlencoded',
-          'user-agent': 'Volna'
+          'user-agent': 'Nothing'
         },
         body: new URLSearchParams({
           client_id: config.github.clientId,
@@ -374,7 +374,7 @@ function createAuthRouter({ store, config }) {
       const headers = {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${tokens.access_token}`,
-        'user-agent': 'Volna'
+        'user-agent': 'Nothing'
       };
       const infoRes = await fetch('https://api.github.com/user', { headers });
       if (!infoRes.ok) throw new Error('Не удалось получить профиль GitHub');
@@ -438,7 +438,7 @@ function createAuthRouter({ store, config }) {
       res.send(
         page(
           'Вход выполнен',
-          'Volna распознала ваш аккаунт GitHub. Возвращайтесь в приложение — всё готово.'
+          'Nothing распознала ваш аккаунт GitHub. Возвращайтесь в приложение — всё готово.'
         )
       );
     } catch (err) {
@@ -561,7 +561,7 @@ function createAuthRouter({ store, config }) {
       res.send(
         page(
           'Вход выполнен',
-          'Volna распознала ваш аккаунт Яндекс ID. Возвращайтесь в приложение — всё готово.',
+          'Nothing распознала ваш аккаунт Яндекс ID. Возвращайтесь в приложение — всё готово.',
           '#ffcc00'
         )
       );

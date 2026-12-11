@@ -3,24 +3,117 @@
     "id": "custom-cursor",
     "name": "Кастомный курсор",
     "version": "1.0.0",
-    "author": "Volna",
-    "description": "Неоновый курсор Volna (розовый указатель) — заменяет стандартную мышь в приложении.",
-    "file": "mods/custom-cursor.vmod"
+    "author": "Nothing",
+    "description": "Неоновый курсор Nothing (розовый указатель) — заменяет стандартную мышь в приложении.",
+    "file": "mods/custom-cursor.vmod",
+    "type": "cursor"
   },
   {
     "id": "gnome-theme",
     "name": "GNOME (Adwaita Dark)",
     "version": "1.0.0",
-    "author": "Volna",
+    "author": "Nothing",
     "description": "Тема в стиле Linux GNOME / Adwaita Dark: тёмно-серые поверхности, синий акцент и спокойные скругления.",
-    "file": "mods/gnome-theme.vmod"
+    "file": "mods/gnome-theme.vmod",
+    "type": "theme"
   },
   {
     "id": "download-track",
     "name": "Скачивание треков",
     "version": "1.0.0",
-    "author": "Volna",
+    "author": "Nothing",
     "description": "Добавляет пункт «Скачать трек» в меню трека (ПКМ / три точки). Сохраняет аудио на устройство.",
-    "file": "mods/download-track.vmod"
+    "file": "mods/download-track.vmod",
+    "type": "feature"
+  },
+  {
+    "id": "nothing-mono",
+    "name": "Nothing Mono",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Строгая монохромная тема: белый акцент, чёрные поверхности и точечная сетка. Ничего лишнего.",
+    "file": "mods/nothing-mono.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "redline",
+    "name": "Redline",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Агрессивная версия Nothing OS: красные линии, красная сетка и акцент на каждом элементе управления.",
+    "file": "mods/redline.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "crt-green",
+    "name": "CRT Green",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Зелёный фосфорный терминал: сканлайны, моноширинный шрифт и мягкое свечение. Для тех, кто скучает по ЭЛТ.",
+    "file": "mods/crt-green.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "amber-terminal",
+    "name": "Amber Terminal",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Тёплая янтарная тема в духе старых мониторов: сканлайны, янтарные акценты и глубокий чёрный.",
+    "file": "mods/amber-terminal.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "paper",
+    "name": "Paper",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Светлая бумажная тема: тёплый фон, чёрные чернила и красный штамп. Полная противоположность AMOLED.",
+    "file": "mods/paper.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "frost",
+    "name": "Frost",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Ледяное стекло: голубые блики, усиленное размытие и морозная сетка. Холодный вариант Nothing OS.",
+    "file": "mods/frost.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "neon-grid",
+    "name": "Neon Grid",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Синтвейв-сетка: неоновая перспектива, пурпурно-бирюзовые блики и максимальный глоу.",
+    "file": "mods/neon-grid.vmod",
+    "type": "theme"
+  },
+  {
+    "id": "big-cover",
+    "name": "Big Cover",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Крупные обложки и большой «Сейчас играет»: альбомы занимают больше места, интерфейс становится обложкой.",
+    "file": "mods/big-cover.vmod",
+    "type": "style"
+  },
+  {
+    "id": "dense",
+    "name": "Dense",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Плотный интерфейс: компактные отступы, меньше обложки и больше строк на экране. Для больших библиотек.",
+    "file": "mods/dense.vmod",
+    "type": "style"
+  },
+  {
+    "id": "dot-display",
+    "name": "Dot Display",
+    "version": "1.0.0",
+    "author": "Nothing",
+    "description": "Типографический мод: точечный Doto в заголовках, верхний регистр и широкие трекинги. Интерфейс как обложка альбома.",
+    "file": "mods/dot-display.vmod",
+    "type": "style"
   }
 ]

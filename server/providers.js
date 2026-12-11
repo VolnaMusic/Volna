@@ -72,7 +72,7 @@ const CURL_BIN =
       ? path.join(process.env.SystemRoot, 'System32', 'curl.exe')
       : 'curl.exe'
     : 'curl';
-const CURL_STATUS = '\n__VOLNA_STATUS__';
+const CURL_STATUS = '\n__NOTHING_STATUS__';
 const DESKTOP_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -144,7 +144,7 @@ function httpsRequest(url, headers = {}, timeout = 9000, redirects = 0, agent = 
       {
         agent,
         ALPNProtocols: ['http/1.1'],
-        headers: { 'user-agent': 'Mozilla/5.0 (compatible; Volna/1.0)', accept: '*/*', ...headers }
+        headers: { 'user-agent': 'Mozilla/5.0 (compatible; Nothing/1.1)', accept: '*/*', ...headers }
       },
       (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 4) {
@@ -872,7 +872,7 @@ async function yandexSearch(q, limit, ctx) {
 
 async function yandexResolve(id, ctx) {
   const token = (await ensureAccessToken(ctx, 'yandex')) || str(ctx.integrations.yandexToken);
-  const headers = { 'user-agent': 'Volna/1.0' };
+  const headers = { 'user-agent': 'Nothing/1.1' };
   if (token) headers.authorization = `OAuth ${token}`;
   const selected = await yandexProxy(ctx, { wait: true });
   const proxy = selected.proxy;
@@ -1012,7 +1012,7 @@ async function bandcampSearch(q, limit, ctx) {
         method: 'POST',
         headers: {
           'content-type': 'application/x-www-form-urlencoded',
-          'user-agent': 'Volna/1.0',
+          'user-agent': 'Nothing/1.1',
           origin: 'https://bandcamp.com',
           referer: 'https://bandcamp.com/'
         },
@@ -1046,7 +1046,7 @@ async function bandcampResolve(encodedPage, ctx) {
     throw new Error('Bandcamp: неверная ссылка на трек');
   }
   const response = await bandcampFetch(page, ctx, {
-    headers: { 'user-agent': 'Mozilla/5.0 (Volna)', accept: 'text/html' }
+    headers: { 'user-agent': 'Mozilla/5.0 (Nothing)', accept: 'text/html' }
   });
   const match = response.text.match(/data-tralbum="([^"]+)"/);
   if (!match) throw new Error('Bandcamp: не удалось получить поток');

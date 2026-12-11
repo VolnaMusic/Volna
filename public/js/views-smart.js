@@ -4,7 +4,7 @@ import { bindShelf, emptyState, shelf } from './views-shared.js';
 import { WAVE_MODES } from './views-home.js';
 
 export async function renderSmart(root) {
-  const saved = localStorage.getItem('volna.smartMode') || localStorage.getItem('volna.waveMode') || 'normal';
+  const saved = localStorage.getItem('nothing.smartMode') || localStorage.getItem('nothing.waveMode') || 'normal';
   let mode = WAVE_MODES.some((item) => item.id === saved) ? saved : 'normal';
 
   root.innerHTML = `<div class="page-enter">
@@ -33,7 +33,7 @@ export async function renderSmart(root) {
       body.innerHTML = emptyState({
         iconName: 'sparkles',
         title: 'Подборки пока не собрались',
-        text: 'Поставьте несколько лайков или прослушайте треки — Volna подстроит рекомендации под ваш вкус.',
+        text: 'Поставьте несколько лайков или прослушайте треки — Nothing подстроит рекомендации под ваш вкус.',
         actionLabel: 'Обновить',
         actionAttr: 'data-smart-empty-retry'
       });
@@ -73,7 +73,7 @@ export async function renderSmart(root) {
   root.querySelectorAll('[data-smart-mode]').forEach((button) => {
     button.addEventListener('click', () => {
       mode = button.dataset.smartMode;
-      localStorage.setItem('volna.smartMode', mode);
+      localStorage.setItem('nothing.smartMode', mode);
       root.querySelectorAll('[data-smart-mode]').forEach((item) => item.classList.toggle('is-active', item === button));
       load(false);
     });

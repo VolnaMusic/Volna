@@ -331,7 +331,7 @@ export function verifiedMarkup(user, label = '') {
   }
   const ownerVerified = Boolean(user.ownerVerified || user.verified || user.role === 'owner');
   if (ownerVerified) {
-    const ownerTitle = user.role === 'owner' ? 'Владелец Volna' : (label || 'Верифицирован владельцем');
+    const ownerTitle = user.role === 'owner' ? 'Владелец Nothing' : (label || 'Верифицирован владельцем');
     badges.push(`<span class="verified-badge verified-badge--owner" title="${esc(ownerTitle)}">${icon('verified')}</span>`);
   }
   return badges.join('');

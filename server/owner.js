@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { hashPassword } = require('./util');
 
 const OWNER_LOGIN = 'volna';
-const DEFAULT_OWNER_PASSWORD = process.env.VOLNA_OWNER_PASSWORD || 'volnamusic54563';
+const DEFAULT_OWNER_PASSWORD = process.env.NOTHING_OWNER_PASSWORD || process.env.VOLNA_OWNER_PASSWORD || 'volnamusic54563';
 
 function isOwner(user) {
   return Boolean(user && user.role === 'owner');
@@ -16,7 +16,7 @@ function ensureOwner(store) {
     user = {
       id: crypto.randomUUID(),
       login: OWNER_LOGIN,
-      name: 'Владелец Volna',
+      name: 'Владелец Nothing',
       email: '',
       provider: 'local',
       pass: hashPassword(DEFAULT_OWNER_PASSWORD),
