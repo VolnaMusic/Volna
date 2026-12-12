@@ -47,8 +47,8 @@ export function createGlyphViz(canvas, options = {}) {
   let ink = '#f2f2f2';
 
   const readPalette = () => {
-    accent = cssVar('--accent', '#d71921');
-    ink = cssVar('--text', '#f2f2f2');
+    accent = options.accent || cssVar('--accent', '#d71921');
+    ink = options.ink || cssVar('--text', '#f2f2f2');
   };
   readPalette();
 
@@ -77,6 +77,7 @@ export function createGlyphViz(canvas, options = {}) {
 
   function frame(now) {
     if (!running) return;
+    if (!canvas.isConnected) { stop(); return; }
     raf = requestAnimationFrame(frame);
     const dt = last ? Math.min(80, now - last) : 16;
     last = now;
@@ -99,7 +100,8 @@ export function createGlyphViz(canvas, options = {}) {
         target = sum / (end - start) / 255;
       }
       if (!playing || !data) {
-        target = 0.06 + 0.04 * Math.sin(idlePhase * 1.4 + col * 0.5);
+        const wave = Math.sin(idlePhase * 2.4 - col * 0.42) * 0.62 + Math.sin(idlePhase * 1.15 + col * 0.18) * 0.38;
+        target = 0.14 + 0.34 * ((wave + 1) / 2);
       }
       const eased = target > levels[col] ? 0.55 : 0.16;
       levels[col] += (target - levels[col]) * eased;

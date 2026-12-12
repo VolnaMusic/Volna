@@ -433,6 +433,9 @@ body:not(.is-electron) .window-dots { display: none; }
 .wave-hero:hover .stack-cover:nth-child(1) { transform: rotate(-12deg) translate(-6px, 2px); }
 .wave-hero:hover .stack-cover:nth-child(2) { transform: rotate(4deg) translateY(-4px); }
 .wave-hero:hover .stack-cover:nth-child(3) { transform: rotate(16deg) translate(6px, 2px); }
+.wave-hero__viz { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; margin-top: 15px; max-width: 440px; }
+.glyph-viz--hero { flex: 1; width: 100%; height: 50px; opacity: 0.9; mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%); }
+.wave-hero__viz-tag { flex: 0 0 auto; font-size: 9px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.42); white-space: nowrap; }
 .wave-hero--compact { min-height: 150px; padding: 22px 26px; }
 .wave-hero--compact .wave-hero__title { font-size: 34px; margin: 8px 0 6px; }
 .wave-hero--compact .wave-hero__art { width: 160px; height: 120px; }

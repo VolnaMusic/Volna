@@ -111,6 +111,7 @@ code { font-family: var(--mono); font-size: .92em; }
 h1, h2, h3, .brand__name, .download-card__title, .am-greeting, .app-mock__title, .footer__giant {
   font-family: var(--display);
   font-weight: 900;
+  font-variation-settings: "ROND" 0;
   letter-spacing: -.01em;
 }
 .text-gradient {

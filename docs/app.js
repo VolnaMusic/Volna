@@ -64,7 +64,7 @@
   const isLinux = /Linux/i.test(ua) && !/Android/i.test(ua);
   if (isLinux && dlLabel) dlLabel.textContent = 'Скачать для Linux';
   if (isLinux && dl) {
-    dl.href = 'https://github.com/nothingii/Nothing/releases/download/v1.1.1/Nothing-1.1.1-x64.tar.gz';
+    dl.href = 'https://github.com/nothingii/Nothing/releases/download/v1.1.0/Nothing-1.1.0-x64.tar.gz';
   }
 
   /* ---------------------------------------------------------

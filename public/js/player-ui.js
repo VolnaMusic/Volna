@@ -298,9 +298,14 @@ export function toggleMiniPlayer(force) {
 
 function refreshTrack() {
   const host = document.getElementById('plTrack');
+  const shell = document.getElementById('player');
   if (!host) return;
   const track = player.current;
   if (!track) {
+    if (shell) {
+      shell.classList.remove('has-track');
+      shell.style.removeProperty('--player-cover');
+    }
     host.innerHTML = `<div class="player__empty">
       <div class="player__cover">${icon('music')}</div>
       <div>
@@ -310,6 +315,12 @@ function refreshTrack() {
     </div>`;
     document.title = 'Nothing — музыка без границ';
     return;
+  }
+  const cover = api.cover(track);
+  if (shell) {
+    shell.classList.add('has-track');
+    if (cover) shell.style.setProperty('--player-cover', `url("${cover.replace(/"/g, '%22')}")`);
+    else shell.style.removeProperty('--player-cover');
   }
   const liked = isLiked(track);
   host.innerHTML = `<div class="player__cover" data-open-now title="Открыть плеер">${art(track, '')}</div>

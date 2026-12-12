@@ -205,11 +205,18 @@ async function main() {
   results.home = await capture(win, '01-home.png');
 
   // Настройки: оформление и моды
-  await goto(win, '#/settings');
+  await goto(win, '#/settings?tab=appearance', 'document.querySelector("[data-settings-panel=appearance]:not([hidden])")');
   await wait(900);
   results.appearance = await capture(win, '02-settings-appearance.png');
+  await goto(win, '#/settings?tab=audio', 'document.querySelector("[data-settings-panel=audio]:not([hidden])")');
+  await wait(700);
+  results.audio = await capture(win, '02b-settings-audio.png');
+  await win.webContents.executeJavaScript(`document.querySelector('[data-crossfade-card]')?.scrollIntoView({ block: 'center' }); true`);
+  await settle(win, 600);
+  results.audioFx = await capture(win, '02c-settings-crossfade.png');
 
   const catalogReady = await waitFor(win, 'document.querySelectorAll("[data-catalog-card]").length >= 13', 15000);
+  await goto(win, '#/settings?tab=mods', 'document.querySelector("[data-settings-panel=mods]:not([hidden])")');
   await settle(win, 500);
   const scrollInfo = await win.webContents.executeJavaScript(`(() => {
     const main = document.querySelector('.main');
@@ -235,6 +242,9 @@ async function main() {
   results.statsChartDots = await win.webContents.executeJavaScript('document.querySelectorAll(".stat-chart .stat-dot.is-on").length');
   log('stats', JSON.stringify(results.statsHero), 'artists', results.statsArtists, 'tracks', results.statsTracks);
   results.stats = await capture(win, '04-stats.png');
+  await win.webContents.executeJavaScript(`(() => { const m = document.querySelector('.main'); if (m) m.scrollTop = m.scrollHeight; return true; })()`);
+  await settle(win, 800);
+  results.statsBottom = await capture(win, '04b-stats-bottom.png');
 
   // Плеер: «Сейчас играет» с демо-треком
   const np = await win.webContents.executeJavaScript(`(async () => {

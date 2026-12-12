@@ -16,6 +16,7 @@ import {
 } from './views-shared.js';
 import { loadProviders, state, updateBackdrop } from './state.js';
 import { player } from './player.js';
+import { createGlyphViz } from './visualizer.js';
 
 const WAVE_MODES = [
   { id: 'normal', label: 'Обычная', icon: 'wave', queries: ['phonk mix', 'slowed reverb', 'indie electronic', 'russian rap'] },
@@ -28,6 +29,16 @@ const WAVE_MODES = [
   { id: 'focus', label: 'Фокус', icon: 'sparkles', queries: ['музыка для фокуса', 'deep focus ambient', 'lofi chill', 'concentration classical'] },
   { id: 'workout', label: 'Тренировка', icon: 'bolt', queries: ['музыка для тренировки', 'workout phonk', 'hard bass', 'gym motivation'] }
 ];
+
+let heroViz = null;
+
+function mountHeroViz(root) {
+  const canvas = root.querySelector('[data-hero-viz]');
+  if (!canvas) return;
+  if (heroViz) heroViz.destroy();
+  heroViz = createGlyphViz(canvas, { cols: 56, rows: 6 });
+  if (heroViz) heroViz.start();
+}
 
 function homeShelvesHtml() {
   const recent = uniqueTracks(state.library.history, 10);
@@ -127,6 +138,7 @@ export async function renderHome(root) {
   const hero = root.querySelector('#homeWaveHero');
   hero.querySelector('[data-wave-action="play"]').addEventListener('click', () => startWavePlayer('normal', false));
   hero.querySelector('[data-wave-action="refresh"]').addEventListener('click', () => startWavePlayer('normal', true));
+  mountHeroViz(hero);
   root.querySelector('[data-home-play]').addEventListener('click', () => startWavePlayer('normal', false));
   const resumeButton = root.querySelector('[data-home-resume]');
   if (resumeButton) resumeButton.addEventListener('click', () => player.play());
@@ -146,6 +158,7 @@ export async function renderHome(root) {
     });
     heroSlot.querySelector('[data-wave-action="play"]').addEventListener('click', () => startWavePlayer('normal', false));
     heroSlot.querySelector('[data-wave-action="refresh"]').addEventListener('click', () => startWavePlayer('normal', true));
+    mountHeroViz(heroSlot);
   };
 
   const fresh = state.home && Date.now() - (state.homeAt || 0) < 5 * 60 * 1000;
@@ -223,6 +236,7 @@ export async function renderWave(root) {
       </div>
     </div>`;
     bindTracks(body, tracks, { title: 'Моя волна', type: 'wave', mode });
+    mountHeroViz(body);
     body.querySelector('[data-wave-play-all]').addEventListener('click', async () => {
       const data = await startWavePlayer(mode, false);
       if (!data) return;

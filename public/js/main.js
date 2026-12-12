@@ -316,6 +316,7 @@ let lastRouteKey = '';
 async function renderRoute() {
   if (!initialized) return;
   const route = parseHash();
+  document.body.classList.toggle('route-settings', route.name === 'settings');
   const routeKey = location.hash || '#/home';
   const token = ++routeToken;
   updateNav();

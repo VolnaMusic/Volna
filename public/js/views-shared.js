@@ -221,6 +221,10 @@ export function waveHero(tracks, options = {}) {
       <div class="wave-hero__eyebrow">${icon('sparkles')} ${esc(options.eyebrow || 'персональный поток')}</div>
       <h2 class="wave-hero__title">${esc(options.title || 'Моя волна')}</h2>
       <p class="wave-hero__desc">${esc(options.description || 'Бесконечный поток, который подстраивается под ваш вкус. Ставьте лайки — волна станет точнее.')}</p>
+      <div class="wave-hero__viz">
+        <canvas class="glyph-viz glyph-viz--hero" data-hero-viz aria-hidden="true"></canvas>
+        <span class="wave-hero__viz-tag">glyph matrix · live</span>
+      </div>
       <div class="wave-hero__actions">
         <button class="btn btn--accent" data-wave-action="play">${icon('play')} Слушать</button>
         <button class="btn btn--ghost" data-wave-action="refresh">${icon('refresh')} Обновить</button>
