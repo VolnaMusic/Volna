@@ -32,7 +32,7 @@ body.theme-nothing {
   --blur: 0px;
   --shadow: 0 26px 80px rgba(0, 0, 0, 0.62);
   --font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --display: "Doto", "Inter", "Cascadia Mono", ui-monospace, monospace;
+  --display: "Doto", "Pixelify Sans", "Inter", "Cascadia Mono", ui-monospace, monospace;
   --nothing-red: #d71921;
   --nothing-red-rgb: 215, 25, 33;
   --nothing-red-hover: color-mix(in srgb, var(--nothing-red), #fff 14%);
@@ -121,7 +121,7 @@ body.theme-nothing .titlebar__brand {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-family: "Doto", "Inter", monospace;
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: lowercase;
@@ -165,7 +165,7 @@ body.theme-nothing .sidebar {
   backdrop-filter: blur(20px);
 }
 body.theme-nothing .sidebar__brand { 
-  font-family: "Doto", "Inter", monospace;
+  font-family: var(--display);
   font-weight: 800;
   font-size: 21px;
   letter-spacing: 0.07em;
@@ -251,7 +251,7 @@ body.theme-nothing .settings-title,
 body.theme-nothing .modal__title,
 body.theme-nothing .now-playing__title,
 body.theme-nothing .wave-hero__title {
-  font-family: "Doto", "Inter", monospace;
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.015em;
 }
@@ -891,7 +891,7 @@ body.theme-nothing .stat-hero__card--accent {
   border-color: transparent;
 }
 body.theme-nothing .stat-block { background: rgba(255, 255, 255, 0.018); border-radius: 20px; }
-body.theme-nothing .stat-hero__value { font-family: "Doto", monospace; }
+body.theme-nothing .stat-hero__value { font-family: var(--display); }
 
 /* Auth screen mark. */
 body.theme-nothing .auth__logo .brand-mark {
@@ -899,7 +899,7 @@ body.theme-nothing .auth__logo .brand-mark {
   box-shadow: none;
 }
 body.theme-nothing .auth__logo { color: #fff; letter-spacing: 0.06em; }
-body.theme-nothing .auth__promo h1 { font-family: "Doto", "Inter", monospace; font-weight: 800; }
+body.theme-nothing .auth__promo h1 { font-family: var(--display); font-weight: 800; }
 body.theme-nothing .auth__promo h1 span { color: rgba(255, 255, 255, 0.4); }
 body.theme-nothing .auth-submit { border-radius: 999px; }
 
@@ -969,4 +969,273 @@ body.compact-player .player__progressFill { top: 5px; height: 2px; }
 @media (prefers-reduced-motion: reduce) {
   body.theme-nothing .backdrop::before { animation: none; }
   .mod-card, .card__art { transition: none; }
+}
+
+/* ---------------------------------------------------------
+   8. Nothing OS visual layer: scanlines, dot grids,
+      pixel corners, LED accents
+   --------------------------------------------------------- */
+
+/* Fine scanlines + vignette over the shell. */
+body.theme-nothing::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 100% at 50% 0%, transparent 60%, rgba(0, 0, 0, 0.34) 100%);
+  opacity: 0.45;
+}
+body.theme-nothing.compact-player::after { display: none; }
+
+/* Dot-matrix content field with a red ceiling glow. */
+body.theme-nothing .main {
+  background-color: #020203;
+  background-image:
+    linear-gradient(180deg, rgba(var(--nothing-red-rgb), 0.055), transparent 240px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1.32px);
+  background-size: 100% 100%, 24px 24px;
+  background-position: 0 0, 0 0;
+}
+body.theme-nothing .sidebar {
+  background-image:
+    linear-gradient(180deg, rgba(var(--nothing-red-rgb), 0.05), transparent 230px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1.3px);
+  background-size: 100% 100%, 22px 22px;
+  background-position: 0 0, 0 0;
+}
+
+/* Shared pixel-corner brackets. */
+body.theme-nothing .auth-card,
+body.theme-nothing .stat-block,
+body.theme-nothing .settings-section,
+body.theme-nothing .queue-panel,
+body.theme-nothing .modal,
+body.theme-nothing .now-playing__art,
+body.theme-nothing .stat-hero__card { position: relative; }
+
+body.theme-nothing .auth-card::after,
+body.theme-nothing .stat-block::after,
+body.theme-nothing .settings-section::after,
+body.theme-nothing .queue-panel::after,
+body.theme-nothing .modal::after,
+body.theme-nothing .now-playing__art::after,
+body.theme-nothing .stat-hero__card::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.6;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) left top / 11px 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) left top / 1px 11px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) right top / 11px 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) right top / 1px 11px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) left bottom / 11px 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) left bottom / 1px 11px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) right bottom / 11px 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)) right bottom / 1px 11px no-repeat;
+}
+
+/* Hero: finer dot field instead of broad light noise. */
+body.theme-nothing .wave-hero {
+  background-image:
+    radial-gradient(620px 330px at 86% -24%, rgba(var(--nothing-red-rgb), 0.3), transparent 64%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.075) 1px, transparent 1.32px),
+    linear-gradient(135deg, #101012 0%, #070708 58%, #0c0c0e 100%);
+  background-size: auto, 22px 22px, auto;
+}
+body.theme-nothing .wave-hero::after { opacity: 0.4; }
+
+/* Player: dot grid, LED next to the title, red halo on the main button. */
+body.theme-nothing .player {
+  background-color: rgba(0, 0, 0, 0.93);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+}
+body.theme-nothing .player__title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 7px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--nothing-red);
+  box-shadow: 0 0 8px rgba(var(--nothing-red-rgb), 0.9);
+}
+body.theme-nothing .player__play {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 28px rgba(var(--nothing-red-rgb), 0.22);
+}
+
+/* Mod cards: dotted surface + red hairline that lights up. */
+body.theme-nothing .mod-card {
+  background-color: #0b0b0d;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1.3px),
+    linear-gradient(180deg, rgba(var(--nothing-red-rgb), 0.06), transparent 52px);
+  background-size: 18px 18px, 100% 100%;
+}
+body.theme-nothing .mod-card::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--nothing-red-rgb), 0.7), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+body.theme-nothing .mod-card:hover::before,
+body.theme-nothing .mod-card.is-installed::before { opacity: 0.9; }
+body.theme-nothing .mod-card.is-installed {
+  box-shadow: inset 0 0 0 1px rgba(var(--nothing-red-rgb), 0.22);
+}
+
+/* Stats: LED headings, dotted axis, glyph texture on the accent tile. */
+body.theme-nothing .stat-block {
+  background-color: rgba(255, 255, 255, 0.018);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+body.theme-nothing .stat-block__head { position: relative; padding-left: 14px; }
+body.theme-nothing .stat-block__head::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  background: var(--nothing-red);
+  box-shadow: 0 0 8px rgba(var(--nothing-red-rgb), 0.85);
+}
+body.theme-nothing .stat-chart__axis {
+  border-top: 1px dashed rgba(255, 255, 255, 0.09);
+  padding-top: 9px;
+}
+body.theme-nothing .stat-hero__card--accent {
+  background-image:
+    radial-gradient(340px 180px at 92% -20%, rgba(255, 255, 255, 0.22), transparent 62%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1.35px),
+    linear-gradient(140deg, var(--nothing-red), color-mix(in srgb, var(--nothing-red) 58%, #000));
+  background-size: auto, 14px 14px, auto;
+}
+
+/* Auth: true-black glyph field, no stray aurora hues. */
+body.theme-nothing .auth { background: #000; }
+body.theme-nothing .auth__bg::before {
+  inset: 0;
+  animation: none;
+  filter: none;
+  background:
+    radial-gradient(900px 620px at 50% -8%, rgba(var(--nothing-red-rgb), 0.3), transparent 62%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1.32px),
+    linear-gradient(180deg, #08080a, #000 70%);
+  background-size: auto, 26px 26px, auto;
+}
+body.theme-nothing .auth__noise { opacity: 0.14; }
+body.theme-nothing .auth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  opacity: 0.6;
+}
+body.theme-nothing .auth-card {
+  background-color: rgba(8, 8, 10, 0.88);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+body.theme-nothing .auth-card::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--nothing-red-rgb), 0.9), transparent);
+}
+body.theme-nothing .auth__logo::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: -8px;
+  margin-bottom: 7px;
+  align-self: flex-end;
+  border-radius: 50%;
+  background: var(--nothing-red);
+  box-shadow: 0 0 10px rgba(var(--nothing-red-rgb), 0.9);
+}
+
+/* Covers: a small glyph cluster appears on hover. */
+body.theme-nothing .card__art::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  z-index: 2;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.8) 1px, transparent 1.35px);
+  background-size: 6px 6px;
+  mix-blend-mode: difference;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+body.theme-nothing .card:hover .card__art::after { opacity: 0.9; }
+
+/* Micro accents: focus rail, current track, announcements. */
+body.theme-nothing .searchbox:focus-within {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(var(--nothing-red-rgb), 0.7);
+}
+body.theme-nothing .track.is-current { box-shadow: inset 2px 0 0 var(--nothing-red); }
+body.theme-nothing .announcement {
+  border-left: 2px solid var(--nothing-red);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+/* Now playing: LED kicker + red halo on play. */
+body.theme-nothing .now-playing__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+body.theme-nothing .now-playing__kicker::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--nothing-red);
+  box-shadow: 0 0 8px rgba(var(--nothing-red-rgb), 0.85);
+}
+body.theme-nothing .now-playing__play {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 34px rgba(var(--nothing-red-rgb), 0.25);
+}
+
+/* Settings panels: red hairline above each section. */
+body.theme-nothing .settings-section::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--nothing-red-rgb), 0.35), transparent);
+}
+
+/* Red CTAs get a machined inner highlight. */
+body.theme-nothing .btn--accent,
+body.theme-nothing .upload-btn,
+body.theme-nothing .auth-submit {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px rgba(var(--nothing-red-rgb), 0.28);
 }

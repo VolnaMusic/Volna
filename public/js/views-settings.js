@@ -239,13 +239,13 @@ export function renderSettings(container) {
       </section>
       <section class="settings-section">
         <h2 class="settings-title">${icon('info')} О приложении</h2>
-        <p class="muted">Nothing 1.1.0 · Electron · Windows и Linux</p>
+        <p class="muted">Nothing 1.1.1 · Electron · Windows и Linux</p>
         <div class="settings-actions">
           <button class="btn btn--sm btn--ghost" data-whats-new>${icon('sparkles')} Что нового</button>
           <button class="btn btn--sm btn--ghost" data-open-github>${icon('external')} GitHub</button>
         </div>
       </section>
-      <p class="muted version-line">Nothing 1.1.0</p>
+      <p class="muted version-line">Nothing 1.1.1</p>
     </div>`;
 
   container.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', () => {
